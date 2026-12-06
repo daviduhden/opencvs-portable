@@ -38,7 +38,9 @@ making another platform-specific change.
 
 Set a concurrency case's subprocess deadline beyond the lock retry interval
 when a contender can legitimately sleep before succeeding. Keep the override
-local to that case and report how long the contender waited.
+local to that case and report how long the contender waited. For the hosted
+Windows checkout benchmark, apply the subprocess timeout to its dedicated
+invocation and retain every sample size and content assertion.
 
 ## Maintenance & Continuous Learning
 

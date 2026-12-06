@@ -115,7 +115,9 @@ only for its own SHA. Use manual CI for behavioral validation. Publication
 requires permission when the task prohibits commits or push.
 
 For a follow-up audit, compare the new SHA with the prior failing revision.
-Record successful intermediate targets and regressions separately. Trace
+Record successful intermediate targets and regressions separately. The Windows
+checkout benchmark has its own subprocess timeout. Keep that budget separate
+from the functional test limits. Trace
 warnings in generated parser sources back to the grammar or generator before
 changing build flags.
 

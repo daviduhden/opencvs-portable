@@ -1,5 +1,14 @@
 # Test failures and unexecuted tests
 
+[Run 47657271146](https://github.com/daviduhden/opencvs-portable/actions/runs/47657271146)
+at `e29ca960dd507d96966b086c1505ab35ca030b88` passed the Clang Release
+compatibility test and all native functional test steps. The MSVC Release
+checkout benchmark completed its 100- and 400-file samples and one
+1,200-file sample. The next 1,200-file checkout hit the harness’s 30-second
+subprocess timeout while still producing checkout output. The Windows
+benchmark invocation now allows 90 seconds per subprocess with the same
+workload and checks. Pending hosted CI.
+
 [Run 47656147398](https://github.com/daviduhden/opencvs-portable/actions/runs/47656147398)
 at `835eb96829cb6f785800810b92bb62defd655803` failed the
 `reallocarray` overflow contract in `unit-compat` under Clang Release.

@@ -291,7 +291,11 @@ jobs:
         run: ctest --test-dir build --no-tests=error --verbose
       - name: Measure native Windows checkout
         if: matrix.compiler == 'msvc'
-        run: C:/Strawberry/perl/bin/perl.exe tests/integration.pl --opencvs build/opencvs.exe --fs-probe build/test-fs-probe.exe --suite benchmark --case checkout_tree_size --report build/benchmark.json
+        # Large checkouts can exceed the harness default on hosted Windows.
+        run: >-
+          C:/Strawberry/perl/bin/perl.exe tests/integration.pl
+          --opencvs build/opencvs.exe --fs-probe build/test-fs-probe.exe
+          --suite benchmark --case checkout_tree_size --timeout 90 --report build/benchmark.json
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() && matrix.compiler == 'msvc' }}
         with:
