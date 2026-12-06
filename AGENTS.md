@@ -151,6 +151,8 @@ reports success and emits no output.
 Build the versioned date parser in native CI. Generate a separate hosted copy
 with the recorded byacc package and compare the bytes before qualifying builds.
 Validate the provenance and build of the extracted source package independently.
+Keep allocation-overflow tests observable in optimized builds and exercise
+them with both the system allocator and the portability fallback.
 
 Keep repository locks through archive publication or the close that publishes
 an archive. A successful rename may precede a durability or cleanup failure.

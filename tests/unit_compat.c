@@ -69,7 +69,7 @@ numbers_and_memory(void)
 	const char     *error;
 	char		text[64];
 	unsigned char  *memory, *replacement;
-	volatile size_t huge = SIZE_MAX;
+	void *(*volatile resize)(void *, size_t, size_t) = reallocarray;
 	long long	value;
 
 	error = NULL;
@@ -98,10 +98,9 @@ numbers_and_memory(void)
 	}
 	memset(memory, 0x5a, 16);
 	errno = 0;
-	/* volatile makes this a runtime overflow contract rather than a
-	 * compiler allocation-size diagnostic at the deliberately enormous call
-	 * site. */
-	replacement = reallocarray(memory, huge, 2);
+	/* Call indirectly so allocation-size attributes cannot turn this
+	 * deliberately overflowing request into a compiler assumption. */
+	replacement = resize(memory, SIZE_MAX, 2);
 	expect(replacement == NULL && errno == ENOMEM,
 	    "reallocarray rejects multiplication overflow");
 	if (replacement == NULL) {

@@ -1,5 +1,12 @@
 # Test failures and unexecuted tests
 
+[Run 47656147398](https://github.com/daviduhden/opencvs-portable/actions/runs/47656147398)
+at `835eb96829cb6f785800810b92bb62defd655803` failed the
+`reallocarray` overflow contract in `unit-compat` under Clang Release.
+The other suites in that job passed. The local test calls through a
+volatile function pointer so the allocator’s declaration cannot hide the
+runtime result or errno check from the optimized test. Pending hosted CI.
+
 Native run [45680142461](https://github.com/daviduhden/opencvs-portable/actions/runs/45680142461)
 at `cad879967c53eaae198bd397f108841a480b136a` rendered all three manuals
 and compiled the CHM with Free Pascal 3.2.2 on Ubuntu 24.04. The verifier then
