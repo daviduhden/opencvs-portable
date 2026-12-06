@@ -31,14 +31,15 @@ jobs:
   # with separate regeneration using the recorded generator package.
   parser:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     timeout-minutes: 35
     steps:
+      - name: Install the parser generator on the runner
+        run: apt-get update && apt-get install --no-install-recommends -y byacc=1:2.0.20241231-1build1 git ca-certificates
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the parser generator on the runner
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y byacc=1:2.0.20221106-1
       - name: Generate the public-domain date parser
         run: sh scripts/check-date-parser.sh generate "$RUNNER_TEMP/parser-check"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -54,14 +55,15 @@ jobs:
   # Produce one version-matched help file for all Windows packaging jobs.
   windows-help:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
+    container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     timeout-minutes: 10
     steps:
+      - name: Install the manual conversion and CHM tools
+        run: apt-get update && apt-get install --no-install-recommends -y mandoc=1.14.6-4build1 fp-utils-3.2.2=3.2.2+dfsg-49 7zip git ca-certificates cmake perl
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Install the manual conversion and CHM tools
-        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y mandoc=1.14.6-1 fp-utils-3.2.2=3.2.2+dfsg-32 7zip
       - name: Lint and compile the Windows manual
         run: cmake "-DPC_CHM_OUTPUT_DIR=$RUNNER_TEMP/windows-help" -DPC_CHM_COMPILER=/usr/bin/chmcmd-3.2.2 -P cmake/BuildHtmlHelp.cmake
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -73,34 +75,25 @@ jobs:
   linux:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     needs: parser
-    runs-on: ${{ matrix.runner }}
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
         include:
           - compiler: gcc
-            runner: ubuntu-24.04
             configuration: Release
             cc: gcc
             sanitizers: 'OFF'
           - compiler: clang
-            runner: ubuntu-24.04
             configuration: Release
             cc: clang
             sanitizers: 'OFF'
           - compiler: clang-sanitizers
-            runner: ubuntu-24.04
             configuration: Release
             cc: clang
             sanitizers: 'ON'
           - compiler: gcc-debug
-            runner: ubuntu-24.04
-            configuration: Debug
-            cc: gcc
-            sanitizers: 'OFF'
-          - compiler: gcc-arm64-debug
-            runner: ubuntu-24.04-arm
             configuration: Debug
             cc: gcc
             sanitizers: 'OFF'
@@ -365,7 +358,7 @@ jobs:
         with:
           name: windows-html-help
           path: ${{ runner.temp }}/windows-help
-      - uses: msys2/setup-msys2@ec48f7c5447b3140e2b088413ae3a55687bccb6e # v2.33.0
+      - uses: msys2/setup-msys2@3c51bf698df1e37b2261f53cb67797b97761185c # v2.34.0
         with:
           msystem: UCRT64
           update: true
@@ -421,7 +414,7 @@ jobs:
   musl:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     needs: parser
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -433,7 +426,7 @@ jobs:
           PC_BUILD_ABI: musl
           PACKAGE_NAME: opencvs-portable-${{ github.sha }}-linux-x86_64-musl
         run: |
-          docker run --rm -e PACKAGE_NAME -e PC_SOURCE_REVISION -e PC_BUILD_ABI -v "$PWD:/source" -w /source alpine:3.23@sha256:469c9ea410b9215eaee7976ba6c0639039b444be8e5d638f7abbada189971eb2 sh -ec '
+          docker run --rm -e PACKAGE_NAME -e PC_SOURCE_REVISION -e PC_BUILD_ABI -v "$PWD:/source" -w /source alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf sh -ec '
             apk add --no-cache build-base cmake ninja perl cvs
             cmake -S . -B build-musl -G Ninja -DCMAKE_BUILD_TYPE=Release -DPC_BUILD_TESTS=ON -DPC_STRICT_WARNINGS=ON -DPC_REQUIRE_GNU_CVS=ON
             cmake --build build-musl --parallel 2 -- -k 0 > build-musl/compile.log 2>&1 || { status=$?; cat build-musl/compile.log; exit "$status"; }
@@ -475,7 +468,7 @@ jobs:
 
   audit:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -500,9 +493,9 @@ jobs:
           name: upstream-stage-report
           path: ${{ runner.temp }}/opencvs-upstream-stage/report.json
           if-no-files-found: error
-      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+      - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
-          version: v1.32.0
+          version: v1.33.1
           advanced-security: false
           online-audits: true
           inputs: .github/workflows

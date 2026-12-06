@@ -13,8 +13,8 @@ engine. Other descriptors retain their normal POSIX inheritance behavior. Open
 project-owned descriptors with close-on-exec semantics when they must stay
 private across SSH, hook, or editor launches.
 
-The manual CI matrix targets Ubuntu 24.04 with GCC and Clang, Clang sanitizers,
-and Alpine 3.23 with musl inside a container on the hosted Ubuntu runner. The
+The manual CI matrix uses `ubuntu-latest` with GCC and Clang, Clang sanitizers,
+and Alpine 3.24.4 with musl inside a container on the hosted Ubuntu runner. The
 container is test infrastructure, not a product runtime requirement. No local
 container build or local compiler invocation is authorized in this task.
 

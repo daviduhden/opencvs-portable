@@ -16,5 +16,5 @@ Historical reference: https://chl.be/opencvs/ (reference only; no code copied).
 Portable modifications: provenance/portability-changes.json lists changed imported
 files and new code. Original notices remain in force; new code and portability
 changes use the complete David Uhden Collado ISC notice in LICENSES/ISC.txt.
-Generated date parser: Berkeley byacc 2.0 20221106, GitHub Actions run 44752958590;
+Generated date parser: Berkeley byacc 2.0 20241231, Ubuntu 26.04 package;
 see generated/README.md and generated/GENERATOR.txt for reproducible provenance.

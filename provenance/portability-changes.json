@@ -6,7 +6,7 @@
       "license": "public-domain skeleton; grammar notices retained",
       "path": "generated/date.c",
       "reason": "Unmodified byacc output retains the notices copied from the grammar.",
-      "sha256": "45ad44a015c7be779af783966b9dd4b7dd4be4edf9e612505f128f5f551dfecb",
+      "sha256": "cf431fcbb66f206b9f280895838cad953c7157c48a5b2ac8ea9f744e48e2efd2",
       "source": "src/date.y"
     }
   ],

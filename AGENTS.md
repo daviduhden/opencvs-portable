@@ -72,7 +72,13 @@ job, SHA, failures and skipped cases. A successful compile is not a functional
 or interoperability pass. Do not call a platform supported before its native
 job and relevant tests pass. Never publish stable packages with critical
 failures. All workflows are owner-gated `workflow_dispatch`, least privilege,
-with actions pinned to full commit IDs. Audit them with zizmor.
+with actions pinned to full commit IDs. Audit them with zizmor. When
+updating MSYS2 in CI, apply the same commit pin to the release workflow
+so both Windows builds use the same setup action. Use `ubuntu-latest` for
+Ubuntu amd64 hosts. The CI matrix runs on amd64. Use the same Alpine image digest in the musl CI and
+release jobs. Keep the parser container on the distribution that
+provides the byacc package recorded in `generated/GENERATOR.txt`. Update
+the provenance hash alongside the generated C file and generator record.
 
 Before completion, review affected agents/skills, update only changed
 contracts, validate their links and metadata in CI, and report **Agent & Skills

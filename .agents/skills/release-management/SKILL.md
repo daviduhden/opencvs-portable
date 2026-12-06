@@ -9,6 +9,16 @@ Read [the release procedure](../../../docs/releasing.md) and [compatibility evid
 
 Use the manual release workflow and [the maintained release helper](../../../scripts/publish-prerelease.pl); inspect prepared notes and SHA-256 checksums before the external publication step. Publish only when existing explicit user authorization or an owner dispatch covers that specific tag/assets; do not ask again if it already does. A packaging/audit request alone does not authorize publication. The initial workflow enforces prerelease status and stops on an existing release instead of replacing assets. Never invent signing certificates or label unverified Windows/ARM64/DEB/RPM output stable.
 
+The parser and CHM jobs use Ubuntu 26.04 containers on `ubuntu-latest`.
+Keep their package pins aligned in CI and Release. When upgrading byacc,
+update the generated parser, generator record and provenance hash together.
+
+The musl jobs use Alpine 3.24.4. Keep the image digest aligned across CI
+and Release, and verify the resulting musl archives in CI.
+
+Keep the zizmor action pin and the explicit zizmor CLI version synchronized
+between `ci.yml` and `release.yml` so both gates use the same audit rules.
+
 ## Maintenance & Continuous Learning
 
 Update this skill when changes invalidate guidance within its scope.

@@ -1,8 +1,9 @@
 # Distributed date parser
 
-`date.c` is the Berkeley byacc output from `src/date.y`, retrieved from
-job `136920607513` of [verification run 44928779089](https://github.com/daviduhden/opencvs-portable/actions/runs/44928779089)
-on Ubuntu 24.04 at source revision `8801c7b29a208f45bed53d9d581ae8d99576e57e`.
+`date.c` is the Berkeley byacc output from `src/date.y`. It was
+regenerated with the Ubuntu 26.04 package `byacc=1:2.0.20241231-1build1`.
+The package SHA-256 is
+`de84c798fd771d99a530c8fb1069f79fb467926063127947ab92fb5cea42d1e3`.
 `GENERATOR.txt` records the generator version, package, command and grammar
 SHA-256. The portability inventory records the generated file's SHA-256.
 
