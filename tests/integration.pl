@@ -459,6 +459,15 @@ test_case core => init_absent_root_and_repeat => sub {
         'Repeated init changed existing metadata' );
     equal( read_bytes($checkoutlist),
         $existing, 'Repeated init changed the existing administrative file' );
+    if ($^O ne 'MSWin32') {
+        unlink $checkoutlist or die "unlink $checkoutlist: $!\n";
+        symlink 'config,v', $checkoutlist
+            or die "symlink $checkoutlist: $!\n";
+        check( cvs( $s, ['init'], allowed => undef )->{code} != 0,
+            'init accepted a symbolic link for an administrator file' );
+        equal( readlink($checkoutlist), 'config,v',
+            'init replaced or changed a symbolic-link administrator file' );
+    }
 };
 test_case core => full_lifecycle => sub {
     my ($s) = @_;

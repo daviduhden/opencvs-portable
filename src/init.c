@@ -151,16 +151,9 @@ init_mkfile(char *path, char **content)
 
 	rcsflags = RCS_WRITE | RCS_CREATE;
 	/* Repeated init preserves every existing administrator file and
-	 * archive. */
-	if (lstat(path, &existing) == 0) {
-		if (!S_ISREG(existing.st_mode))
-			fatal("init_mkfile: existing path is not a regular "
-			      "file: %s",
-			    path);
-		return;
-	}
-	if (errno != ENOENT)
-		fatal("init_mkfile: inspect %s: %s", path, strerror(errno));
+	 * archive. Open the existing file by descriptor so the type check
+	 * and the EEXIST result cannot race with a renamed or replaced path.
+	 */
 	(void)xsnprintf(rpath, PATH_MAX, "%s%s", path, RCS_FILE_EXT);
 	if (lstat(rpath, &existing) == 0)
 		fatal("init_mkfile: archive exists without administrator file: "
@@ -170,8 +163,27 @@ init_mkfile(char *path, char **content)
 		fatal("init_mkfile: inspect %s: %s", rpath, strerror(errno));
 
 	if ((fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0444)) ==
-	    -1)
-		fatal("init_mkfile: open: `%s': %s", path, strerror(errno));
+	    -1) {
+		if (errno != EEXIST)
+			fatal("init_mkfile: open: `%s': %s", path,
+			    strerror(errno));
+		if ((fd = open(path, O_RDONLY | O_NOFOLLOW)) == -1)
+			fatal("init_mkfile: inspect existing `%s': %s", path,
+			    strerror(errno));
+		if (fstat(fd, &existing) == -1) {
+			(void)close(fd);
+			fatal("init_mkfile: inspect existing `%s': %s", path,
+			    strerror(errno));
+		}
+		if (!S_ISREG(existing.st_mode)) {
+			(void)close(fd);
+			fatal("init_mkfile: existing path is not a regular "
+			      "file: %s",
+			    path);
+		}
+		(void)close(fd);
+		return;
+	}
 
 	if (content != NULL) {
 		for (p = content; *p != NULL; ++p) {
