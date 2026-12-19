@@ -1,0 +1,62 @@
+# Portable OpenCVS.
+#
+# Copyright (c) 2026, David Uhden Collado <david@uhden.dev>
+#
+# Permission to use, copy, modify, and distribute this software for any
+# purpose with or without fee is hereby granted, provided that the above
+# copyright notice and this permission notice appear in all copies.
+#
+# THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+# WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+# MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+# ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+# WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+# ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+# OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+name: Dependency review
+
+on:
+  workflow_dispatch:
+    inputs:
+      base:
+        description: Base revision (branch, tag, or commit) to compare from
+        required: true
+        default: main
+        type: string
+      head:
+        description: Head revision to compare to; defaults to the dispatched commit
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dependency-review-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  dependency-review:
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Dependency Review normally runs on pull_request events. This project
+      # keeps all workflows manual and owner-gated, so the base and head refs
+      # are supplied explicitly for the same dependency-graph comparison.
+      - name: Review dependency changes
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          base-ref: ${{ inputs.base }}
+          head-ref: ${{ inputs.head || github.sha }}
+          fail-on-severity: low
+          fail-on-scopes: runtime, development, unknown
+          # The project has defined no license policy; review vulnerable
+          # dependency changes without imposing an unvetted license rule.
+          license-check: false
+          show-openssf-scorecard: false

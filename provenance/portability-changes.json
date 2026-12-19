@@ -102,6 +102,7 @@
   "new_code_files": [
     ".github/workflows/agent-knowledge-validation.yml",
     ".github/workflows/ci.yml",
+    ".github/workflows/dependency-review.yml",
     ".github/workflows/openbsd.yml",
     ".github/workflows/release.yml",
     "CMakeLists.txt",

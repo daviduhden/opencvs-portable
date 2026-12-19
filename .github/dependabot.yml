@@ -1,0 +1,17 @@
+version: 2
+updates:
+  # The only package ecosystem declared in this repository is GitHub Actions.
+  # C sources and imported BSD helpers have no package-manager manifest or
+  # lockfile; they are tracked through the provenance manifests instead.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      github-actions-minor-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
