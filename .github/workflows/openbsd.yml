@@ -20,6 +20,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: openbsd-${{ github.ref }}
+  cancel-in-progress: false
 jobs:
   openbsd:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner

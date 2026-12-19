@@ -432,16 +432,15 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ needs.release-metadata.outputs.sha }}
-      - name: Validate the project knowledge and staging tools
+      - name: Validate the project knowledge and maintenance tools
         run: |
           perl scripts/check-project-guidance.pl
           perl scripts/validate-agent-knowledge.pl --scope worktree
           perl scripts/check-license-notices.pl
-          perl -c scripts/upstream-stage.pl
-          perl -c scripts/check-windows-imports.pl
-          perl -c scripts/check-package.pl
-          perl -c scripts/release-check.pl
-          perl -c scripts/publish-prerelease.pl
+          sh -n scripts/check-date-parser.sh
+          for script in scripts/*.pl tests/*.pl tests/agent_knowledge_validator/*.pl; do
+            perl -c "$script"
+          done
       - name: Exercise non-destructive upstream staging against the pinned baseline
         env:
           GH_TOKEN: ${{ github.token }}
@@ -451,6 +450,9 @@ jobs:
           name: upstream-stage-report
           path: ${{ runner.temp }}/opencvs-upstream-stage/report.json
           if-no-files-found: error
+      # This job checks out a signed tag commit while the dispatch ref is a
+      # branch. Keep plain zizmor output so findings fail without uploading
+      # SARIF for a mismatched ref/SHA; ci.yml handles Code Scanning SARIF.
       - uses: zizmorcore/zizmor-action@1b4550e929643b8b26a62303c6bd64814271a4f1 # v0.9.2
         with:
           version: v1.33.1

@@ -25,10 +25,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: agent-knowledge-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   validate-agent-knowledge:
     if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
