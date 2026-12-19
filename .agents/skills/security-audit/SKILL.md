@@ -14,6 +14,14 @@ flush, close, rename, and metadata publication across RCS, Entries, checkout,
 and protocol consumers. Use isolated repositories for CI regressions. Track
 remaining races and multi-file consistency limits in `docs/ci/DATA-INTEGRITY.md`.
 
+When preserving an existing file after an exclusive create attempt, prefer
+opening and validating through the resulting descriptor. Do not follow a
+separate `lstat` check with a pathname operation on the same object. Use
+`O_NOFOLLOW` plus `fstat` to preserve regular-file and symlink boundaries.
+CodeQL TOCTOU reports must be traced to the exact check and use, including
+whether stale source locations or identical callback implementations affect
+the finding.
+
 Check repository authorization before loading repository-controlled configuration.
 The restricted server profile binds the session to an operator-selected exact
 root and disables remote initialization. Verify the account and ancestor trust
