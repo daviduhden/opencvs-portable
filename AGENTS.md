@@ -91,6 +91,37 @@ review the three-way differences against baseline and local changes. Never
 automatically overwrite source. Update both provenance manifests, licenses,
 parser output, relevant documentation and test evidence after a reviewed sync.
 
+## GitHub security integration
+
+The public security policy is `SECURITY.md`; maintainer procedures for private
+reporting, advisories, CVE requests, and GitHub settings are in
+`docs/github-security.md`. Private Vulnerability Reporting is enabled. Use
+GitHub Security Advisories for private fixes and publication only with explicit
+owner authorization. Never put vulnerability details, exploit payloads,
+credentials, or private repository data in public issues, pull requests,
+comments, workflow logs, artifacts, or documentation before coordinated
+disclosure.
+
+Keep every workflow manual and owner-gated on `workflow_dispatch` with explicit
+minimal permissions, full-SHA action pins with version comments,
+`persist-credentials: false`, `timeout-minutes`, and concurrency groups. CodeQL
+default setup is configured remotely for `actions` and `c-cpp`; do not add a
+`codeql.yml` advanced workflow while default setup remains active. `ci.yml`
+uploads zizmor SARIF under category `zizmor` and rejects findings in a separate
+gate; `release.yml` keeps plain zizmor output because its audit checks out a tag
+commit under a branch dispatch context. Keep the zizmor action pin and CLI
+version synchronized and grant `security-events: write` only to the `ci.yml`
+audit job. Dependency review runs
+only through its manual owner-gated workflow with explicit base/head refs;
+license checks stay disabled until the project defines a license policy.
+Dependabot version updates cover only GitHub Actions because no package-manager
+manifest exists for C or imported BSD helpers. Do not fabricate manifests or
+SBOM data, and do not add ignore rules that hide security updates. Secret
+scanning, push protection, generic pattern scanning, validity checks, Actions
+pin enforcement, rulesets, and branch/tag protection are remote repository
+settings: document and request them, but do not change remote settings,
+signing, or publication credentials without explicit owner authorization.
+
 ## Diagnostic and regression policy
 
 ### Continuous Agent & Skills Maintenance

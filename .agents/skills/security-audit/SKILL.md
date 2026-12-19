@@ -27,6 +27,31 @@ The restricted server profile binds the session to an operator-selected exact
 root and disables remote initialization. Verify the account and ancestor trust
 assumptions separately from the syntax of a client-supplied path.
 
+## GitHub security integration
+
+Use [SECURITY.md](../../../SECURITY.md) and
+[the GitHub security guide](../../../docs/github-security.md) for private
+reporting, coordinated advisories, dependency review, and administrative
+settings. Never paste vulnerability details, credentials, or private repository
+data into public issues, comments, logs, or artifacts. Private Vulnerability
+Reporting is enabled; do not publish advisories or request CVEs without explicit
+owner authorization.
+
+Keep workflows manual and owner-gated with full-SHA action pins, minimal
+permissions, timeouts, concurrency limits, and `persist-credentials: false`.
+CodeQL default setup covers C/C++ and GitHub Actions; do not add a competing
+advanced `codeql.yml` workflow. `ci.yml` uploads zizmor SARIF under category
+`zizmor` and keeps a separate zero-finding gate; `release.yml` keeps plain
+zizmor output because it checks out a tag commit while the dispatch ref is a
+branch. Keep action/CLI pins synchronized. The dependency-review workflow is
+manual because automatic pull-request triggers are prohibited; it disables
+license checks until the project defines a license policy. Dependabot version
+updates cover only GitHub Actions; C and imported BSD dependencies remain governed by
+provenance manifests and license checks. Secret scanning and push protection
+are enabled remotely; never add real credentials or weaken `.gitignore` secret
+patterns. Verify newly introduced action pins against their full commit SHAs
+before use.
+
 ## Maintenance & Continuous Learning
 
 Test temporary workspace cleanup with a relative temporary base and a dry-run

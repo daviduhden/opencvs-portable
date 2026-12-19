@@ -16,8 +16,19 @@ update the generated parser, generator record and provenance hash together.
 The musl jobs use Alpine 3.24.4. Keep the image digest aligned across CI
 and Release, and verify the resulting musl archives in CI.
 
-Keep the zizmor action pin and the explicit zizmor CLI version synchronized
-between `ci.yml` and `release.yml` so both gates use the same audit rules.
+Keep the zizmor action pin and explicit zizmor CLI version synchronized
+between `ci.yml` and `release.yml`. `ci.yml` uploads SARIF under category
+`zizmor` with job-scoped `security-events: write` and a separate zero-finding
+gate; do not remove that fail step because zizmor's SARIF format exits
+successfully when findings are present. `release.yml` audits a checked-out tag
+commit under a branch dispatch context, so keep plain zizmor output there (no
+SARIF upload for a mismatched ref/SHA); it fails on findings directly.
+
+Do not publish security advisories, request CVE identifiers, or alter artifact
+attestation, signing, or publication credentials without explicit owner
+authorization. Keep advisory affected/fixed versions consistent with release
+notes, tags, manifests, and `SHA256SUMS`; see
+[the GitHub security guide](../../../docs/github-security.md).
 
 ## Maintenance & Continuous Learning
 
