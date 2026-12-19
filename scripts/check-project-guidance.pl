@@ -53,7 +53,7 @@ my @skills =
 my @agents =
   qw(upstream-analysis linux-portability windows-portability architecture security testing ci-cd documentation);
 my @docs =
-  qw(README.md CONTRIBUTING.md SECURITY.md LICENSE UPSTREAM AGENTS.md docs/architecture.md docs/building.md docs/portability.md docs/windows.md docs/linux.md docs/testing.md docs/upstream-sync.md docs/compatibility.md docs/security.md docs/releasing.md docs/initial-audit.md);
+  qw(README.md CONTRIBUTING.md SECURITY.md LICENSE UPSTREAM AGENTS.md docs/architecture.md docs/building.md docs/portability.md docs/windows.md docs/linux.md docs/testing.md docs/upstream-sync.md docs/compatibility.md docs/security.md docs/releasing.md docs/initial-audit.md docs/github-security.md);
 my @instruction_files = ("$root/AGENTS.md");
 for my $name (@skills) {
     my $path = "$root/.agents/skills/$name/SKILL.md";

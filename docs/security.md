@@ -79,4 +79,12 @@ Run sanitizers and malformed-input tests on hosted runners. Future fuzz targets
 should cover RCS token/string/delta parsing and CVS request/response boundaries,
 with time and allocation budgets. Static analysis cannot establish absence of
 races or data-loss bugs; cross-process lock and failed-write regressions matter.
-Use the reporting channel described in [SECURITY.md](../SECURITY.md).
+
+## GitHub security integration
+
+Repository-level private reporting, coordinated advisories, CodeQL/Code
+Scanning, Dependabot, dependency review, secret scanning, and workflow
+hardening are described in [the GitHub security guide](github-security.md).
+Use the private reporting channel described in [SECURITY.md](../SECURITY.md)
+and never place vulnerability details, credentials, or private repository data
+in public issues, pull requests, CI logs, or artifacts.

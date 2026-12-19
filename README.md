@@ -85,8 +85,11 @@ implemented. Compression is not assumed merely because an option exists.
 
 ## Security and maintenance
 
-Read [SECURITY.md](SECURITY.md), [the security model](docs/security.md), and
-[the test guide](docs/testing.md). There is no blanket sandboxing claim. Native
+Read [SECURITY.md](SECURITY.md), [the security model](docs/security.md),
+[the GitHub security guide](docs/github-security.md), and the
+[test guide](docs/testing.md). Report suspected vulnerabilities privately
+through GitHub Private Vulnerability Reporting; published advisories appear
+in the repository Security tab. There is no blanket sandboxing claim. Native
 path, process, temporary-file and protocol validation are independent of optional
 OS restrictions. The project does not implement fake successful `pledge` or
 `unveil` substitutes.

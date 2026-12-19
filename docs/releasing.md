@@ -59,3 +59,15 @@ request to audit or package is not authorization to publish.
 Retain run URLs, compiler/libc/runner versions, checksums, per-platform test/skipped
 results and known limitations. DEB/RPM and ARM64 output are not advertised until
 those artifact formats and architectures have actually been produced and tested.
+
+## Security advisories and supply chain
+
+When a prerelease contains a fix for a published security advisory, review the
+advisory's affected/fixed version text, release notes, tag, manifests, and
+checksums together so they remain consistent. Do not publish a security
+advisory or request a CVE identifier without explicit owner authorization; see
+[the GitHub security guide](github-security.md) and
+[SECURITY.md](../SECURITY.md). The signed tag, owner-gated qualification,
+producer manifests, and SHA-256 checksums remain the release trust path.
+Artifact attestations, SBOM submission, or changes to signing and publication
+credentials require explicit authorization before changing the release path.

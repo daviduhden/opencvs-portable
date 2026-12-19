@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security vulnerability privately
+    url: https://github.com/daviduhden/opencvs-portable/security/advisories/new
+    about: Do not open a public issue for a suspected vulnerability. Use GitHub Private Vulnerability Reporting for this repository.
+  - name: Security policy and support scope
+    url: https://github.com/daviduhden/opencvs-portable/blob/main/SECURITY.md
+    about: Read the supported scope, private reporting guidance, and coordinated disclosure process.

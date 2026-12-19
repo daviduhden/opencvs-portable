@@ -1,0 +1,55 @@
+name: Bug report
+description: Report an ordinary functional or portability defect that is not security-sensitive.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not report security vulnerabilities here.** Use [GitHub Private Vulnerability Reporting](https://github.com/daviduhden/opencvs-portable/security/advisories/new) as described in [SECURITY.md](https://github.com/daviduhden/opencvs-portable/blob/main/SECURITY.md). Do not include credentials, exploit payloads, or private repository data in this form.
+  - type: input
+    id: revision
+    attributes:
+      label: Revision
+      description: Exact commit SHA, tag, or package name and version.
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and build
+      description: Operating system, architecture, compiler/ABI/libc, and command line used.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Minimal reproduction
+      description: Steps using disposable directories and synthetic data. Do not attach private repositories or production data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: What did you expect and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Relevant logs, sanitizer output, or test names with secrets redacted.
+      render: text
+    validations:
+      required: false
+  - type: checkboxes
+    id: safety
+    attributes:
+      label: Safety checks
+      options:
+        - label: This report does not contain credentials, vulnerability details, or private repository data.
+          required: true
+        - label: I used disposable directories and did not run destructive tests on real repositories.
+          required: true
