@@ -52,6 +52,11 @@ are enabled remotely; never add real credentials or weaken `.gitignore` secret
 patterns. Verify newly introduced action pins against their full commit SHAs
 before use.
 
+After a static audit, match the run's head SHA to the `zizmor` category in
+Code Scanning and check the separate finding gate. Confirm that only the
+audit job ran and no workflow artifacts were uploaded. A static audit
+provides no native test or package evidence.
+
 ## Maintenance & Continuous Learning
 
 Test temporary workspace cleanup with a relative temporary base and a dry-run

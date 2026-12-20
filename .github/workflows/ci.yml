@@ -16,8 +16,15 @@
 
 name: Native portability verification
 
+run-name: ${{ inputs.audit_only && 'Static security audit' || 'Native portability verification' }}
+
 on:
   workflow_dispatch:
+    inputs:
+      audit_only:
+        description: Run static checks and upload zizmor SARIF without building packages
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -30,7 +37,7 @@ jobs:
   # Build jobs use the parser in the checkout. This job gates them on parity
   # with separate regeneration using the recorded generator package.
   parser:
-    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && !inputs.audit_only
     runs-on: ubuntu-latest
     container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     timeout-minutes: 35
@@ -54,7 +61,7 @@ jobs:
 
   # Produce one version-matched help file for all Windows packaging jobs.
   windows-help:
-    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner
+    if: github.actor == github.repository_owner && github.triggering_actor == github.repository_owner && !inputs.audit_only
     runs-on: ubuntu-latest
     container: ubuntu:26.04@sha256:a8417def3fc37c2d8cf513fe69ef871d415a45a27847779fae461c5047710edd
     timeout-minutes: 10
@@ -491,10 +498,12 @@ jobs:
             perl -c "$script"
           done
       - name: Exercise non-destructive upstream staging against the pinned baseline
+        if: ${{ !inputs.audit_only }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: perl scripts/upstream-stage.pl --output "$RUNNER_TEMP/opencvs-upstream-stage"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !inputs.audit_only }}
         with:
           name: upstream-stage-report
           path: ${{ runner.temp }}/opencvs-upstream-stage/report.json

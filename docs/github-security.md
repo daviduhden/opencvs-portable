@@ -149,6 +149,11 @@ setup for the same language simultaneously. If advanced setup is needed later,
 switch off default setup first and pin every `github/codeql-action` use to a
 full commit SHA.
 
+For an owner-only static check, run
+`gh workflow run ci.yml --ref main -f audit_only=true`. This checks project
+guidance, licenses, script syntax, and workflow security without staging
+upstream sources or building packages. Omit the input for full verification.
+
 The audit job in `ci.yml` also runs zizmor with `advanced-security: true`.
 zizmor uploads SARIF under the distinct Code Scanning category `zizmor`,
 complementing CodeQL's Actions analysis without duplicating alerts. That job

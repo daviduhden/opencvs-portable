@@ -122,6 +122,10 @@ pin enforcement, rulesets, and branch/tag protection are remote repository
 settings: document and request them, but do not change remote settings,
 signing, or publication credentials without explicit owner authorization.
 
+Use the optional `audit_only` input of `ci.yml` for static checks without
+upstream staging, native builds, or packages. Keep full verification as the
+default. All native jobs must depend on the parser or Windows help gates.
+
 ## Diagnostic and regression policy
 
 ### Continuous Agent & Skills Maintenance
