@@ -103,3 +103,16 @@ The integration suite checks symbolic, numeric and date selections. The
 private POSIX size-limit case checks a short write and cleanup. Windows
 replacement and directory durability retain the limitations above.
 Native execution remains pending.
+
+## DATA-401 follow-up on repeated init
+
+[Run 50583715121](https://github.com/daviduhden/opencvs-portable/actions/runs/50583715121)
+at 82dd169 failed core.init_absent_root_and_repeat on Linux and Windows.
+The descriptor change in f4fe601 checked checkoutlist,v before looking
+for checkoutlist. Normal pairs therefore triggered the orphan diagnostic.
+The sticky tag checks passed independently on Clang.
+
+Inspect the administrator file with a no-follow open and fstat. Only
+absence permits the orphan check and exclusive creation. A competing
+creator can cause init to fail. Do not initialize a repository concurrently.
+This does not make the file and archive a single atomic transaction.

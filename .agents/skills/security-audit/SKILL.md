@@ -70,3 +70,8 @@ Exercise sticky metadata writes with the private POSIX limit-exec helper.
 Size the cap to interrupt the Tag newline and check both the original bytes
 and temporary cleanup. Captured diagnostics share that cap. Check numeric,
 symbolic and date selections separately on all native jobs.
+
+For init, distinguish an existing regular administrator file with its
+archive from an orphan archive. Test the latter before introducing a
+symlink fixture so an unconditional archive rejection cannot pass both
+checks. Verify the archive bytes and the absence of a recreated file.

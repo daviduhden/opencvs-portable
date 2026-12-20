@@ -459,8 +459,18 @@ test_case core => init_absent_root_and_repeat => sub {
         'Repeated init changed existing metadata' );
     equal( read_bytes($checkoutlist),
         $existing, 'Repeated init changed the existing administrative file' );
+    my $archive = "$checkoutlist,v";
+    my $saved   = read_bytes($archive);
+    chmod( 0600, bytes_path($checkoutlist) ) == 1
+      or die "chmod $checkoutlist: $!\n";
+    unlink bytes_path($checkoutlist) or die "unlink $checkoutlist: $!\n";
+    my $orphan = cvs( $s, ['init'], allowed => undef );
+    check( $orphan->{code} != 0, 'init accepted an orphan archive' );
+    check( $orphan->{text} =~ /archive exists without administrator file/,
+        'init did not diagnose the orphan archive' );
+    check( !-e bytes_path($checkoutlist), 'init recreated the missing file' );
+    equal( read_bytes($archive), $saved, 'init modified the orphan archive' );
     if ($^O ne 'MSWin32') {
-        unlink $checkoutlist or die "unlink $checkoutlist: $!\n";
         symlink 'config,v', $checkoutlist
             or die "symlink $checkoutlist: $!\n";
         check( cvs( $s, ['init'], allowed => undef )->{code} != 0,

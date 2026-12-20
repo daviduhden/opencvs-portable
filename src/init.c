@@ -143,17 +143,35 @@ init_mkfile(char *path, char **content)
 {
 	BUF	   *b;
 	size_t	    len;
-	int	    fd, rcsflags;
+	int	    fd, flags, rcsflags;
 	char	    rpath[PATH_MAX];
 	char	  **p;
 	RCSFILE	   *file;
 	struct stat existing;
 
 	rcsflags = RCS_WRITE | RCS_CREATE;
-	/* Repeated init preserves every existing administrator file and
-	 * archive. Open the existing file by descriptor so the type check
-	 * and the EEXIST result cannot race with a renamed or replaced path.
+	/* A normal repeated init finds both the file and its archive.
+	 * Validate the file itself before diagnosing an orphan archive.
 	 */
+	flags = O_RDONLY | O_NOFOLLOW;
+#ifdef O_NONBLOCK
+	flags |= O_NONBLOCK;
+#endif
+	if ((fd = open(path, flags)) != -1) {
+		if (fstat(fd, &existing) == -1)
+			fatal("init_mkfile: inspect existing `%s': %s", path,
+			    strerror(errno));
+		if (!S_ISREG(existing.st_mode))
+			fatal("init_mkfile: existing path is not a regular "
+			      "file: %s",
+			    path);
+		if (close(fd) == -1)
+			fatal("init_mkfile: close %s: %s", path, strerror(errno));
+		return;
+	}
+	if (errno != ENOENT)
+		fatal("init_mkfile: inspect %s: %s", path, strerror(errno));
+
 	(void)xsnprintf(rpath, PATH_MAX, "%s%s", path, RCS_FILE_EXT);
 	if (lstat(rpath, &existing) == 0)
 		fatal("init_mkfile: archive exists without administrator file: "
@@ -162,28 +180,10 @@ init_mkfile(char *path, char **content)
 	if (errno != ENOENT)
 		fatal("init_mkfile: inspect %s: %s", rpath, strerror(errno));
 
+	/* Fail closed if a concurrent initializer won the creation race. */
 	if ((fd = open(path, O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0444)) ==
-	    -1) {
-		if (errno != EEXIST)
-			fatal("init_mkfile: open: `%s': %s", path,
-			    strerror(errno));
-		if ((fd = open(path, O_RDONLY | O_NOFOLLOW)) == -1)
-			fatal("init_mkfile: inspect existing `%s': %s", path,
-			    strerror(errno));
-		if (fstat(fd, &existing) == -1) {
-			(void)close(fd);
-			fatal("init_mkfile: inspect existing `%s': %s", path,
-			    strerror(errno));
-		}
-		if (!S_ISREG(existing.st_mode)) {
-			(void)close(fd);
-			fatal("init_mkfile: existing path is not a regular "
-			      "file: %s",
-			    path);
-		}
-		(void)close(fd);
-		return;
-	}
+	    -1)
+		fatal("init_mkfile: open: `%s': %s", path, strerror(errno));
 
 	if (content != NULL) {
 		for (p = content; *p != NULL; ++p) {
@@ -205,8 +205,6 @@ init_mkfile(char *path, char **content)
 			    strerror(errno));
 		return;
 	}
-
-	(void)xsnprintf(rpath, PATH_MAX, "%s%s", path, RCS_FILE_EXT);
 
 	if ((file = rcs_open(rpath, -1, rcsflags, 0444)) == NULL)
 		fatal("failed to create RCS file for `%s'", path);
