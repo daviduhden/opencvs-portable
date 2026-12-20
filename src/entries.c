@@ -604,36 +604,64 @@ cvs_parse_tagfile(char *dir, char **tagp, char **datep, int *nbp)
 	(void)fclose(fp);
 }
 
+static void
+publish_tagfile(const char *path, const char *sticky)
+{
+	FILE *fp;
+	char  temporary[PATH_MAX];
+	int   fd, saved;
+
+	(void)xsnprintf(temporary, sizeof(temporary), "%s.XXXXXXXX", path);
+	if ((fd = mkstemp(temporary)) == -1)
+		fatal("Tag temporary for %s: %s", path, strerror(errno));
+	worklist_add(temporary, &temp_files);
+	if ((fp = fdopen(fd, "w")) == NULL) {
+		saved = errno;
+		(void)close(fd);
+		goto fail;
+	}
+	if (fprintf(fp, "%s\n", sticky) < 0 || fflush(fp) == EOF ||
+	    ferror(fp) || fsync(fileno(fp)) == -1) {
+		saved = errno;
+		(void)fclose(fp);
+		goto fail;
+	}
+	if (fclose(fp) == EOF || rename(temporary, path) == -1) {
+		saved = errno;
+		goto fail;
+	}
+	worklist_remove(temporary, &temp_files);
+	if (pc_sync_parent_directory(path) == -1)
+		fatal("published %s but could not sync its directory: %s",
+		    path, strerror(errno));
+	return;
+
+fail:
+	if (unlink(temporary) == 0 || errno == ENOENT)
+		worklist_remove(temporary, &temp_files);
+	fatal("Tag publication failed for %s: %s", path, strerror(saved));
+}
+
 void
 cvs_write_tagfile(const char *dir, char *tag, char *date)
 {
-	FILE	 *fp;
 	RCSNUM	 *rev;
 	char	  tagpath[PATH_MAX];
 	char	  sticky[CVS_REV_BUFSZ];
 	struct tm datetm;
-	int	  i;
+	const time_t *when;
 
 	cvs_log(LP_TRACE, "cvs_write_tagfile(%s, %s, %s)", dir,
 	    tag != NULL ? tag : "", date != NULL ? date : "");
 
-	if (cvs_noexec == 1)
-		return;
-
-	i = snprintf(tagpath, PATH_MAX, "%s/%s", dir, CVS_PATH_TAG);
-	if (i < 0 || i >= PATH_MAX)
+	if (cvs_noexec || cvs_cmdop == CVS_OP_EXPORT ||
+	    cvs_cmdop == CVS_OP_IMPORT)
 		return;
 
 	if (tag != NULL || cvs_specified_date != -1 ||
 	    cvs_directory_date != -1) {
-		if ((fp = fopen(tagpath, "w+")) == NULL) {
-			if (errno != ENOENT) {
-				cvs_log(LP_NOTICE, "failed to open `%s' : %s",
-				    tagpath, strerror(errno));
-			}
-			return;
-		}
-
+		(void)xsnprintf(tagpath, sizeof(tagpath), "%s/%s", dir,
+		    CVS_PATH_TAG);
 		if (tag != NULL) {
 			if ((rev = rcsnum_parse(tag)) != NULL) {
 				(void)xsnprintf(
@@ -644,15 +672,14 @@ cvs_write_tagfile(const char *dir, char *tag, char *date)
 				    sticky, sizeof(sticky), "T%s", tag);
 			}
 		} else {
-			if (cvs_specified_date != -1)
-				gmtime_r(&cvs_specified_date, &datetm);
-			else
-				gmtime_r(&cvs_directory_date, &datetm);
-			(void)strftime(
-			    sticky, sizeof(sticky), "D" CVS_DATE_FMT, &datetm);
+			when = cvs_specified_date != -1 ? &cvs_specified_date
+						       : &cvs_directory_date;
+			if (gmtime_r(when, &datetm) == NULL ||
+			    strftime(sticky, sizeof(sticky), "D" CVS_DATE_FMT,
+				&datetm) == 0)
+				fatal("cannot format sticky date for %s", tagpath);
 		}
 
-		(void)fprintf(fp, "%s\n", sticky);
-		(void)fclose(fp);
+		publish_tagfile(tagpath, sticky);
 	}
 }

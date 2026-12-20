@@ -87,3 +87,19 @@ parent directory. Windows flushes file data and uses the native rename contract.
 Directory-entry durability after power loss is unverified on Windows. A reported
 directory sync failure can arrive after publication and requires checking the
 repository state before retrying.
+
+## Sticky selection publication
+
+Static finding at `753e0cd`. The update and administrative setup paths
+reached a direct truncating write to CVS/Tag with unchecked output and close.
+The writer now stages the selection beside Tag, checks formatting, writing,
+flush, file synchronization and close before replacement, then synchronizes
+the parent. Like Entries, a new Tag uses private temporary-file permissions
+on POSIX. The replacement does not preserve previous inode permissions.
+A failure after replacement can leave the new selection visible. There is
+no transaction across Tag, Entries and working files.
+
+The integration suite checks symbolic, numeric and date selections. The
+private POSIX size-limit case checks a short write and cleanup. Windows
+replacement and directory durability retain the limitations above.
+Native execution remains pending.

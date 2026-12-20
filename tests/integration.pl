@@ -712,9 +712,15 @@ test_case core => sticky_tag_reset_and_date => sub {
     changed( path( $work, 'sample.txt' ), $newer );
     cvs( $s, [ 'commit', '-m', 'new revision', 'sample.txt' ], cwd => $work );
     cvs( $s, [ 'update', '-r', 'TEST_OLD' ], cwd => $work );
+    my $sticky = path( $work, 'CVS', 'Tag' );
+    check( read_bytes($sticky) =~ /\ATTEST_OLD\r?\n\z/,
+        'Symbolic sticky tag was not published' );
     equal( read_bytes( path( $work, 'sample.txt' ) ), $TEXT );
     cvs( $s, [ 'update', '-A' ], cwd => $work );
     equal( read_bytes( path( $work, 'sample.txt' ) ), $newer );
+    cvs( $s, [ 'update', '-r', '1.1' ], cwd => $work );
+    check( read_bytes($sticky) =~ /\AN1\.1\r?\n\z/,
+        'Numeric sticky revision was not published' );
     my $future = (gmtime)[5] + 1901;
     cvs(
         $s,
@@ -726,6 +732,11 @@ test_case core => sticky_tag_reset_and_date => sub {
     );
     equal( read_bytes( path( $s->{base}, 'date-work', 'sample.txt' ) ),
         $newer );
+    check(
+        read_bytes( path( $s->{base}, 'date-work', 'CVS', 'Tag' ) ) =~
+          /\AD$future\.01\.01\.00\.00\.00\r?\n\z/,
+        'Sticky checkout date was not published in UTC'
+    );
     cvs( $s, [ 'checkout', '-D', '1 day', '-d', 'relative-work', 'module' ] );
     equal( read_bytes( path( $s->{base}, 'relative-work', 'sample.txt' ) ),
         $newer, 'Relative day selects the expected revision' );
@@ -1254,6 +1265,34 @@ test_case security => template_editor_failure_preserves_archive => sub {
     );
     equal( sha256_hex( read_bytes($archive) ),
         $before, 'Failed editor changed archive' );
+};
+
+test_case security => sticky_write_failure_preserves_original => sub {
+    my ($s) = @_;
+    skip_case('POSIX RLIMIT_FSIZE injection requires native helper')
+      if $^O eq 'MSWin32' || !defined $fs_probe;
+    my $work = populated($s);
+    my $name = 'T' x 30;
+    cvs( $s, [ 'tag', $name ], cwd => $work );
+    my $admin = path( $work, 'CVS' );
+    my $tag   = path( $admin, 'Tag' );
+    write_bytes( $tag, "TTEST_START\n" );
+
+    # The prefix, tag and newline total 32 bytes. The child can write
+    # everything except the last byte, even with buffered stdio.
+    my $result = cvs(
+        $s, [ 'update', '-r', $name ],
+        prefix  => [ $fs_probe, 'limit-exec', '31' ],
+        cwd     => $work,
+        allowed => undef
+    );
+    check( $result->{code} != 0, 'File-size-limited update succeeded' );
+    check( $result->{text} =~ /Tag/, 'Failure did not reach Tag publication' );
+    equal( read_bytes($tag), "TTEST_START\n", 'Failure replaced Tag' );
+    opendir my $dh, bytes_path($admin) or die "open CVS: $!\n";
+    my @leftovers = grep { /^Tag\./ } readdir $dh;
+    closedir $dh or die "close CVS: $!\n";
+    check( !@leftovers, 'Failure left temporary Tag files' );
 };
 
 test_case security => archive_write_failure_preserves_original => sub {

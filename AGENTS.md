@@ -64,6 +64,11 @@ Spawn explicit argv without an implicit shell; append generated arguments as
 separate elements. Never place user filenames into shell strings. Preserve
 licenses and Caldera's advertising acknowledgment in documentation/packages.
 
+For working-copy metadata, keep the old CVS/Tag until a checked close
+and replacement succeed. Report directory sync failures separately because
+the new selection may already be visible. Preserve dry runs and raw
+import/export trees without administrative writes.
+
 ## Validation, maintenance, and delivery
 
 The CI commands are CMake configure/build, CTest, dependency audit, and CPack;

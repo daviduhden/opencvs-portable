@@ -65,3 +65,8 @@ outcome of archive publication. On Win32, evaluate directory handle support
 before making containment claims for paths with concurrently mutable parents.
 
 Update this skill when changes invalidate guidance within its scope.
+
+Exercise sticky metadata writes with the private POSIX limit-exec helper.
+Size the cap to interrupt the Tag newline and check both the original bytes
+and temporary cleanup. Captured diagnostics share that cap. Check numeric,
+symbolic and date selections separately on all native jobs.
