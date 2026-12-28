@@ -78,8 +78,12 @@ or interoperability pass. Do not call a platform supported before its native
 job and relevant tests pass. Never publish stable packages with critical
 failures. All workflows are owner-gated `workflow_dispatch`, least privilege,
 with actions pinned to full commit IDs. Audit them with zizmor. When
-updating MSYS2 in CI, apply the same commit pin to the release workflow
-so both Windows builds use the same setup action. Use `ubuntu-latest` for
+updating MSYS2 in CI, apply the same commit pin to the release workflow.
+Check the base distribution in the action release notes as well as its
+input schema. A new snapshot can change the UCRT64 toolchain even when
+the package list stays the same. Verify the native MinGW tests, import
+audit and ZIP contents before accepting a new snapshot.
+Use `ubuntu-latest` for
 Ubuntu amd64 hosts. The CI matrix runs on amd64. Use the same Alpine image digest in the musl CI and
 release jobs. Keep the parser container on the distribution that
 provides the byacc package recorded in `generated/GENERATOR.txt`. Update
