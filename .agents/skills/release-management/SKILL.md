@@ -9,6 +9,11 @@ Read [the release procedure](../../../docs/releasing.md) and [compatibility evid
 
 Use the manual release workflow and [the maintained release helper](../../../scripts/publish-prerelease.pl); inspect prepared notes and SHA-256 checksums before the external publication step. Publish only when existing explicit user authorization or an owner dispatch covers that specific tag/assets; do not ask again if it already does. A packaging/audit request alone does not authorize publication. The initial workflow enforces prerelease status and stops on an existing release instead of replacing assets. Never invent signing certificates or label unverified Windows/ARM64/DEB/RPM output stable.
 
+For MSYS2 updates, compare the full setup action SHA and the UCRT64
+package list in the release workflow against CI. Validate the new
+snapshot with the manual native CI workflow on the candidate branch.
+The audit-only run skips MinGW and cannot validate the toolchain.
+
 The parser and CHM jobs use Ubuntu 26.04 containers on `ubuntu-latest`.
 Keep their package pins aligned in CI and Release. When upgrading byacc,
 update the generated parser, generator record and provenance hash together.
