@@ -82,3 +82,8 @@ the exact CHM bytes after extraction from every Windows package.
 Free Pascal chmcmd adds a stock plain-text `_#_README_#_` member outside the
 HHP file list. Check its text separately from the rendered topic bytes and
 retain the rejection of unexpected members.
+
+For OpenBSD Debug and Release jobs, keep rsync enabled when updating
+`vmactions/openbsd-vm` (v1.5.0). The `openbsd {0}` shell copies logs back
+after a failed command so the runner can upload the evidence. Check the
+original command status as well as the uploaded logs.

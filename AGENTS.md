@@ -83,6 +83,9 @@ Check the base distribution in the action release notes as well as its
 input schema. A new snapshot can change the UCRT64 toolchain even when
 the package list stays the same. Verify the native MinGW tests, import
 audit and ZIP contents before accepting a new snapshot.
+Keep the OpenBSD 8.0 jobs on the verified `vmactions/openbsd-vm` v1.5.0
+commit. Omit `dns-server` to inherit the runner DNS configuration.
+
 Use `ubuntu-latest` for
 Ubuntu amd64 hosts. The CI matrix runs on amd64. Use the same Alpine image digest in the musl CI and
 release jobs. Keep the parser container on the distribution that
