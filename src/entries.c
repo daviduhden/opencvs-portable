@@ -604,23 +604,26 @@ cvs_parse_tagfile(char *dir, char **tagp, char **datep, int *nbp)
 	(void)fclose(fp);
 }
 
-static void
-publish_tagfile(const char *path, const char *sticky)
+/* Publish one complete metadata record without opening the old file. */
+void
+cvs_publish_admin_line(const char *path, const char *value)
 {
 	FILE *fp;
 	char  temporary[PATH_MAX];
 	int   fd, saved;
+	const char *name = strrchr(path, '/');
 
+	name = (name != NULL) ? name + 1 : path;
 	(void)xsnprintf(temporary, sizeof(temporary), "%s.XXXXXXXX", path);
 	if ((fd = mkstemp(temporary)) == -1)
-		fatal("Tag temporary for %s: %s", path, strerror(errno));
+		fatal("%s temporary for %s: %s", name, path, strerror(errno));
 	worklist_add(temporary, &temp_files);
 	if ((fp = fdopen(fd, "w")) == NULL) {
 		saved = errno;
 		(void)close(fd);
 		goto fail;
 	}
-	if (fprintf(fp, "%s\n", sticky) < 0 || fflush(fp) == EOF ||
+	if (fprintf(fp, "%s\n", value) < 0 || fflush(fp) == EOF ||
 	    ferror(fp) || fsync(fileno(fp)) == -1) {
 		saved = errno;
 		(void)fclose(fp);
@@ -639,7 +642,7 @@ publish_tagfile(const char *path, const char *sticky)
 fail:
 	if (unlink(temporary) == 0 || errno == ENOENT)
 		worklist_remove(temporary, &temp_files);
-	fatal("Tag publication failed for %s: %s", path, strerror(saved));
+	fatal("%s publication failed for %s: %s", name, path, strerror(saved));
 }
 
 void
@@ -680,6 +683,6 @@ cvs_write_tagfile(const char *dir, char *tag, char *date)
 				fatal("cannot format sticky date for %s", tagpath);
 		}
 
-		publish_tagfile(tagpath, sticky);
+		cvs_publish_admin_line(tagpath, sticky);
 	}
 }

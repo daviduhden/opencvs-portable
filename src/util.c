@@ -537,12 +537,39 @@ cvs_get_repository_name(const char *dir, char *dst, size_t len)
 	}
 }
 
+static void
+working_directory(const char *path)
+{
+	struct stat st;
+
+	if (mkdir(path, 0755) == 0)
+		return;
+	if (errno != EEXIST || lstat(path, &st) == -1)
+		fatal("working directory %s: %s", path, strerror(errno));
+	if (!S_ISDIR(st.st_mode))
+		fatal("expected a working directory at %s", path);
+}
+
+/* Check existing entries without opening them for output. */
+static void
+admin_file_type(const char *path, int required)
+{
+	struct stat st;
+
+	if (lstat(path, &st) == -1) {
+		if (!required && errno == ENOENT)
+			return;
+		fatal("cannot inspect %s: %s", path, strerror(errno));
+	}
+	if (!S_ISREG(st.st_mode))
+		fatal("expected a regular metadata file at %s", path);
+}
+
 void
 cvs_mkadmin(
     const char *path, const char *root, const char *repo, char *tag, char *date)
 {
-	FILE		 *fp;
-	int		  fd;
+	int		  fd, saved;
 	char		  buf[PATH_MAX];
 	struct hash_data *hdata, hd;
 
@@ -560,28 +587,20 @@ cvs_mkadmin(
 
 	(void)xsnprintf(buf, sizeof(buf), "%s/%s", path, CVS_PATH_CVSDIR);
 
-	if (mkdir(buf, 0755) == -1 && errno != EEXIST)
-		fatal("cvs_mkadmin: %s: %s", buf, strerror(errno));
+	working_directory(buf);
 
 	if (cvs_cmdop == CVS_OP_CHECKOUT || cvs_cmdop == CVS_OP_ADD ||
 	    (cvs_cmdop == CVS_OP_UPDATE && build_dirs == 1)) {
 		(void)xsnprintf(
 		    buf, sizeof(buf), "%s/%s", path, CVS_PATH_ROOTSPEC);
 
-		if ((fp = fopen(buf, "w")) == NULL)
-			fatal("cvs_mkadmin: %s: %s", buf, strerror(errno));
-
-		fprintf(fp, "%s\n", root);
-		(void)fclose(fp);
+		admin_file_type(buf, 0);
+		cvs_publish_admin_line(buf, root);
 	}
 
 	(void)xsnprintf(buf, sizeof(buf), "%s/%s", path, CVS_PATH_REPOSITORY);
-
-	if ((fp = fopen(buf, "w")) == NULL)
-		fatal("cvs_mkadmin: %s: %s", buf, strerror(errno));
-
-	fprintf(fp, "%s\n", repo);
-	(void)fclose(fp);
+	admin_file_type(buf, 0);
+	cvs_publish_admin_line(buf, repo);
 
 	cvs_write_tagfile(path, tag, date);
 
@@ -589,14 +608,20 @@ cvs_mkadmin(
 
 	if ((fd = open(buf, O_WRONLY | O_CREAT | O_EXCL, 0666 & ~cvs_umask)) ==
 	    -1) {
-		if (errno == EEXIST)
+		if (errno == EEXIST) {
+			admin_file_type(buf, 1);
 			return;
+		}
 		fatal("cvs_mkadmin: %s: %s", buf, strerror(errno));
 	}
 
-	if (atomicio(vwrite, fd, "D\n", 2) != 2)
-		fatal("cvs_mkadmin: %s", strerror(errno));
-	close(fd);
+	if (atomicio(vwrite, fd, "D\n", 2) != 2 || fsync(fd) == -1) {
+		saved = errno;
+		(void)close(fd);
+		fatal("cvs_mkadmin: %s: %s", buf, strerror(saved));
+	}
+	if (close(fd) == -1 || pc_sync_parent_directory(buf) == -1)
+		fatal("cvs_mkadmin: %s: %s", buf, strerror(errno));
 }
 
 void
@@ -670,9 +695,8 @@ cvs_mkpath(const char *path, char *tag)
 			fatal("cvs_mkpath: overflow");
 
 		/* The current directory already exists. */
-		if (strcmp(rpath, ".") != 0 && mkdir(rpath, 0755) == -1 &&
-		    errno != EEXIST)
-			fatal("cvs_mkpath: %s: %s", rpath, strerror(errno));
+		if (strcmp(rpath, ".") != 0)
+			working_directory(rpath);
 
 		if (cvs_cmdop == CVS_OP_EXPORT && !cvs_server_active)
 			continue;

@@ -490,6 +490,13 @@ test_case core => full_lifecycle => sub {
         'Missing sample entry' );
     check( read_bytes( path( $work, 'CVS', 'Root' ) ) =~ /repository/,
         'Incorrect Root metadata' );
+    check( read_bytes( path( $work, 'CVS', 'Repository' ) ) =~ m{(?:^|/)module\r?\n\z},
+        'Incorrect Repository metadata' );
+    opendir my $admin, bytes_path( path( $work, 'CVS' ) )
+      or die "open working copy metadata: $!";
+    my @partials = grep { /^(?:Root|Repository)\./ } readdir $admin;
+    closedir $admin or die "close working copy metadata: $!";
+    equal( scalar @partials, 0, 'Metadata temporary left behind' );
     cvs( $s, [ 'diff', '-u', 'sample.txt' ], cwd => $work, allowed => [0] );
     my $updated = "alpha\nchanged by commit\nomega\n";
     changed( path( $work, 'sample.txt' ), $updated );

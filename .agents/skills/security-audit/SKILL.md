@@ -84,3 +84,9 @@ Exercise `security.counted_keyword_lines` in the sanitizer job. Verify the
 last line with no newline, the literal incomplete keyword, and the number
 of copies of the following line. The buffer and descriptor writers share
 the line views from `cvs_splitlines`.
+
+Use `core.full_lifecycle` to inspect the resulting Root and Repository
+records and check for leftover temporary files. All three single-line
+metadata writers use `cvs_publish_admin_line`. Keep its failure reporting
+and the Tag short-write regression in sync. Directory validation assumes
+no concurrent changes to the parent tree.

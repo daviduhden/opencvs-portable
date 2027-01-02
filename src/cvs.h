@@ -389,6 +389,7 @@ void		cvs_ent_free(struct cvs_ent *);
 void		cvs_ent_line_str(
     const char *, char *, char *, char *, char *, int, int, char *, size_t);
 void cvs_parse_tagfile(char *, char **, char **, int *);
+void cvs_publish_admin_line(const char *, const char *);
 void cvs_write_tagfile(const char *, char *, char *);
 
 /* root.c */

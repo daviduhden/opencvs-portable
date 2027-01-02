@@ -113,6 +113,11 @@ Between complete server commands, return to the session workspace and
 restart argument parsing. Preserve session-owned option strings until
 their last consumer has finished.
 
+Publish Root, Repository and Tag as complete records. Check the directory
+type before staging, preserve existing Entries and report failures after
+publication separately from staging errors. Keep the parent directories
+under trusted control during an update.
+
 ## GitHub security integration
 
 The public security policy is `SECURITY.md`; maintainer procedures for private
