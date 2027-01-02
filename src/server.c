@@ -81,6 +81,57 @@ static char	 **server_argv;
 static int	   server_argc = 1;
 static const char *server_allowed_root;
 
+/* Some command options borrow strings from argv for the session. */
+static struct server_args {
+	struct server_args *previous;
+	char		  **argv;
+	int		    argc;
+} *completed_args;
+
+static void
+server_free_args(void)
+{
+	struct server_args *args;
+
+	cvs_freeargv(server_argv, server_argc);
+	free(server_argv);
+	while ((args = completed_args) != NULL) {
+		completed_args = args->previous;
+		cvs_freeargv(args->argv, args->argc);
+		free(args->argv);
+		free(args);
+	}
+	free(server_currentdir);
+}
+
+static void
+server_finish_command(void)
+{
+	struct server_args *args;
+	char **next;
+
+	if (chdir(cvs_server_path) == -1)
+		fatal("cannot return to server workspace: %s", strerror(errno));
+
+	/* Preserve borrowed values without passing old options on. */
+	if (server_argc > 1) {
+		next = xcalloc(2, sizeof(*next));
+		next[0] = xstrdup("server");
+		args = xmalloc(sizeof(*args));
+		args->argv = server_argv;
+		args->argc = server_argc;
+		args->previous = completed_args;
+		completed_args = args;
+		server_argv = next;
+		server_argc = 1;
+	}
+	optarg = NULL;
+	optind = 1;
+	optreset = 1;
+	cvs_cmdop = CVS_OP_SERVER;
+	cmdp->cmd_flags = CVS_USE_WDIR;
+}
+
 extern int disable_fast_checkout;
 
 struct cvs_cmd cvs_cmd_server = {CVS_OP_SERVER, CVS_USE_WDIR, "server",
@@ -118,6 +169,8 @@ cvs_server(int argc, char **argv)
 
 	server_argv = xcalloc(server_argc + 1, sizeof(*server_argv));
 	server_argv[0] = xstrdup("server");
+	if (atexit(server_free_args) != 0)
+		fatal("cannot register server argument cleanup");
 
 	(void)xasprintf(&temporary, "%s/cvs-serv-XXXXXX", cvs_tmpdir);
 
@@ -152,6 +205,8 @@ cvs_server(int argc, char **argv)
 
 		(*req->hdlr)(data);
 		free(cmd);
+		if (cvs_cmdop != CVS_OP_SERVER)
+			server_finish_command();
 	}
 }
 

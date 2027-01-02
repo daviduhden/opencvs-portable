@@ -41,3 +41,8 @@ including continuation lines, in the resulting archive.
 Keep the message for each of add, import and commit private to that
 command. Check repeated message options and an unchanged working copy,
 including the path that returns without publishing a revision.
+
+Use `core.server_command_sequence` to check multiple commands on one
+connection. Count the terminal replies. Preserve the active root and
+working directory selection while resetting the process directory and
+the option parser before reading the next request.

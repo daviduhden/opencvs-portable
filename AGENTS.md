@@ -109,6 +109,9 @@ Run the native transport fixture with a multiline file and verify the
 resulting revision log. Keep each command's message ownership explicit.
 The add command borrows the active argument. Import and commit own their
 messages and release them on every normal return, including empty changes.
+Between complete server commands, return to the session workspace and
+restart argument parsing. Preserve session-owned option strings until
+their last consumer has finished.
 
 ## GitHub security integration
 

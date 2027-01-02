@@ -1355,6 +1355,21 @@ test_case security => archive_write_failure_preserves_original => sub {
     );
 };
 
+test_case core => server_command_sequence => sub {
+    my ($s) = @_;
+    populated($s);
+    my $root = encode( 'UTF-8', slash_path( $s->{repo} ) );
+    my $result = server(
+        $s, protocol_prefix($s)
+          . "Argument -h\nArgument module\nrlog\n"
+          . "Directory .\n$root\nversion\n"
+    );
+    equal( $result->{code}, 0, 'Command sequence failed' );
+    my @ack = $result->{text} =~ /^ok\r?$/mg;
+    equal( scalar @ack, 2, 'Expected one reply per command' );
+    check( $result->{text} =~ /sample\.txt/, 'Missing file history' );
+};
+
 test_case core => native_remote_rlog_reads_repository => sub {
     my ($s) = @_;
     skip_case('Native local transport shim not supplied')
