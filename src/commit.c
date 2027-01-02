@@ -92,6 +92,8 @@ cvs_commit(int argc, char **argv)
 	while ((ch = getopt(argc, argv, cvs_cmd_commit.cmd_opts)) != -1) {
 		switch (ch) {
 		case 'F':
+			if (cvs_server_active)
+				fatal("commit requires a message from the client");
 			/* free previously assigned value */
 			free(logmsg);
 			logmsg = cvs_logmsg_read(optarg);

@@ -103,6 +103,11 @@ review the three-way differences against baseline and local changes. Never
 automatically overwrite source. Update both provenance manifests, licenses,
 parser output, relevant documentation and test evidence after a reviewed sync.
 
+Keep local and remote `commit -F` behavior aligned. The originating process
+reads the message and sends its text with the standard message option.
+Run the native transport fixture with a multiline file and verify the
+resulting revision log.
+
 ## GitHub security integration
 
 The public security policy is `SECURITY.md`; maintainer procedures for private

@@ -33,3 +33,7 @@ observations. An acknowledged command may have published changes before an SSH
 exit failure. Check the repository before retrying a write. Use the loopback SSH
 job to verify real authentication and transport, and keep the process fixture
 for repeatable framing and failure tests.
+
+Check `core.remote_commit_message_file` when changing message handling.
+Use the local file name only on the originating client. Verify the text,
+including continuation lines, in the resulting archive.

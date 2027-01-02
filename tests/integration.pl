@@ -1397,6 +1397,25 @@ test_case security => configured_server_root => sub {
     );
 };
 
+test_case core => remote_commit_message_file => sub {
+    my ($s) = @_;
+    my $env = remote_environment( $s, $opencvs );
+    my $root = ':ext:test.invalid:' . slash_path( $s->{repo} );
+    initialize($s);
+    import_tree($s);
+    my $work = checkout( $s, 'message-work', root => $root, env => $env );
+    changed( path( $work, 'sample.txt' ), "updated sample\n" );
+    my $message = path( $s->{base}, 'commit message.txt' );
+    write_bytes( $message, "Reviewed change\nSecond line\n" );
+    cvs(
+        $s, [ 'commit', '-F', $message, 'sample.txt' ],
+        cwd => $work, root => $root, env => $env
+    );
+    my $archive = read_bytes( path( $s->{repo}, 'module', 'sample.txt,v' ) );
+    check( $archive =~ /Reviewed change\r?\nSecond line/,
+        'Remote commit did not preserve the multiline message' );
+};
+
 test_case core => verify_message_hook => sub {
     my ($s) = @_;
     skip_case('Native verification helper required') unless defined $fs_probe;
