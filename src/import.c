@@ -122,6 +122,8 @@ cvs_import(int argc, char **argv)
 		fatal("%s", cvs_cmd_import.cmd_synopsis);
 
 	import_repository = argv[0];
+	if (cvs_server_active)
+		cvs_validate_operand(import_repository);
 	vendor_tag = argv[1];
 	argc -= 2;
 	argv += 2;

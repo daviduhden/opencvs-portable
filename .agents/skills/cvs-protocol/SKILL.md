@@ -46,3 +46,8 @@ Use `core.server_command_sequence` to check multiple commands on one
 connection. Count the terminal replies. Preserve the active root and
 working directory selection while resetting the process directory and
 the option parser before reading the next request.
+
+Validate server file operands, checkout destinations and module arguments
+before use. Keep the relative path check separate from validation of
+internal repository paths. Exercise `core.remote_nested_operand` on the
+native transport.

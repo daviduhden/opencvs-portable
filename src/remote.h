@@ -167,5 +167,6 @@ struct cvs_req	*cvs_remote_get_request_info(const char *);
 struct cvs_resp *cvs_remote_get_response_info(const char *);
 
 void cvs_validate_directory(const char *);
+void cvs_validate_operand(const char *);
 
 #endif

@@ -439,9 +439,7 @@ cvs_server_directory(char *data)
 	else
 		p = xstrdup(*repo == '/' ? repo + 1 : repo);
 
-	if (pc_any_absolute(p))
-		fatal("absolute path in Directory request");
-	cvs_validate_directory(p);
+	cvs_validate_operand(p);
 	cvs_mkpath(p, NULL);
 
 	if (strlcpy(dirnbuf, p, sizeof(dirnbuf)) >= sizeof(dirnbuf))

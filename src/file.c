@@ -214,6 +214,8 @@ cvs_file_run(int argc, char **argv, struct cvs_recursion *cr)
 	RB_INIT(&fl);
 
 	for (i = 0; i < argc; i++) {
+		if (cvs_server_active)
+			cvs_validate_operand(argv[i]);
 		STRIP_SLASH(argv[i]);
 		cvs_file_get(argv[i], FILE_USER_SUPPLIED, &fl, 0);
 	}
@@ -304,6 +306,8 @@ cvs_file_walklist(struct cvs_flisthead *fl, struct cvs_recursion *cr)
 		if ((d = dirname(dbuf)) == NULL)
 			fatal("cvs_file_walklist: dirname failed");
 
+		if (cvs_server_active || cvsroot_is_remote())
+			cvs_validate_directory(l->file_path);
 		type = l->type;
 		if ((fd = open(l->file_path, O_RDONLY)) != -1) {
 			if (type == 0) {

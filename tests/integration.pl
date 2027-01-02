@@ -1377,6 +1377,25 @@ test_case core => server_command_sequence => sub {
     check( $result->{text} =~ /sample\.txt/, 'Missing file history' );
 };
 
+test_case core => remote_nested_operand => sub {
+    my ($s) = @_;
+    my $env = remote_environment( $s, $opencvs );
+    my $root = ':ext:test.invalid:' . slash_path( $s->{repo} );
+    initialize($s);
+    import_tree( $s, { 'sub/leaf.txt' => "nested\n" } );
+    my $result = cvs(
+        $s, [ 'rlog', '-h', 'module/sub/leaf.txt' ],
+        root => $root, env => $env
+    );
+    check( $result->{text} =~ /leaf\.txt/, 'Missing nested file history' );
+    my $bad = server(
+        $s, protocol_prefix($s)
+          . "Argument module//sub/leaf.txt\nrlog\n"
+    );
+    check( $bad->{text} =~ /invalid relative CVS operand/,
+        'Expected a diagnostic for an empty path component' );
+};
+
 test_case core => native_remote_rlog_reads_repository => sub {
     my ($s) = @_;
     skip_case('Native local transport shim not supplied')

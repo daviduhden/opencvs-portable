@@ -354,6 +354,16 @@ cvs_remote_classify_file(struct cvs_file *cf)
 		cf->file_status = FILE_MODIFIED;
 }
 
+/* Wire operands name objects relative to the selected workspace. */
+void
+cvs_validate_operand(const char *path)
+{
+	cvs_validate_directory(path);
+	if (pc_any_absolute(path) || strpbrk(path, "\\:") != NULL ||
+	    strstr(path, "//") != NULL)
+		fatal("invalid relative CVS operand");
+}
+
 void
 cvs_validate_directory(const char *path)
 {

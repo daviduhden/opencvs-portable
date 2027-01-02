@@ -332,6 +332,13 @@ checkout_check_repository(int argc, char **argv)
 
 	build_dirs = print_stdout ? 0 : 1;
 
+	if (cvs_server_active) {
+		if (dflag != NULL)
+			cvs_validate_operand(dflag);
+		for (i = 0; i < argc; i++)
+			cvs_validate_operand(argv[i]);
+	}
+
 	if (cvsroot_is_remote()) {
 		cvs_client_connect_to_server();
 
