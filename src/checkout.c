@@ -382,7 +382,7 @@ checkout_check_repository(int argc, char **argv)
 		if (cvs_cmdop != CVS_OP_EXPORT)
 			cvs_file_run(argc, argv, &cr);
 
-		cvs_client_send_files(argv, argc);
+		cvs_client_send_targets(argv, argc, flags);
 		cvs_client_senddir(".");
 
 		cvs_client_send_request(

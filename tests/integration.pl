@@ -929,6 +929,24 @@ test_case security => untrusted_server_responses_preserve_working_copy => sub {
         'Positive fake server did not update working file' );
     my $file_before    = sha256_hex( read_bytes($file) );
     my $entries_before = sha256_hex( read_bytes($entries) );
+
+    # A reply for a different file is not an update of the requested leaf.
+    my $other = 'notes.txt';
+    write_bytes(
+        $fixture,
+        $frame->( 'Updated', "$root/module/$other", $other, 0, '' ) . "ok\n"
+    );
+    my $mismatch = cvs(
+        $s, [ 'update', './sample.txt' ],
+        cwd => $work, root => $remote_root, env => $env, allowed => undef
+    );
+    check( $mismatch->{code} != 0
+          && $mismatch->{text} =~ /outside requested target/,
+        'Expected a diagnostic for a different update target' );
+    check( !-e path( $work, $other ), 'Unexpected file after update' );
+    equal( sha256_hex( read_bytes($entries) ), $entries_before,
+        'Mismatched reply changed Entries' );
+
     my @bad            = (
         $frame->( 'Updated', '/x', 'sample.txt', 5, 'PWNED' ),
         $frame->(
@@ -1455,6 +1473,22 @@ test_case core => commit_message_selection => sub {
     my $bytes = read_bytes($archive);
     check( $bytes =~ /final draft/ && $bytes !~ /first draft/,
         'Commit did not use the last message' );
+};
+
+test_case core => remote_checkout_targets => sub {
+    my ($s) = @_;
+    my $env = remote_environment( $s, $opencvs );
+    my $root = ':ext:test.invalid:' . slash_path( $s->{repo} );
+    initialize($s);
+    import_tree( $s, { 'root.txt' => $TEXT, 'sub/leaf.txt' => "nested\n" } );
+    my $work = checkout( $s, 'renamed', root => $root, env => $env );
+    cvs( $s, [ 'checkout', 'module' ], root => $root, env => $env );
+    for my $dir ( path( $s->{base}, 'module' ), $work ) {
+        equal( read_bytes( path( $dir, 'root.txt' ) ), $TEXT,
+            'Missing top-level checkout file' );
+        equal( read_bytes( path( $dir, 'sub', 'leaf.txt' ) ), "nested\n",
+            'Missing nested checkout file' );
+    }
 };
 
 test_case core => remote_commit_message_file => sub {

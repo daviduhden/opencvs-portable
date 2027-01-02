@@ -171,7 +171,7 @@ cvs_commit(int argc, char **argv)
 			cvs_client_send_request("Argument -l");
 
 		cvs_client_send_logmsg(logmsg);
-		cvs_client_send_files(argv, argc);
+		cvs_client_send_targets(argv, argc, flags);
 		cvs_client_senddir(".");
 		cvs_client_send_request("ci");
 		cvs_client_get_responses();

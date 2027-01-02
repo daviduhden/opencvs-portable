@@ -51,3 +51,8 @@ Validate server file operands, checkout destinations and module arguments
 before use. Keep the relative path check separate from validation of
 internal repository paths. Exercise `core.remote_nested_operand` on the
 native transport.
+
+Record client targets before receiving replies. Use `core.remote_checkout_targets`
+for default and renamed checkouts, and
+`security.untrusted_server_responses_preserve_working_copy` for file selection.
+Read-only commands and negotiation have no working-tree targets.

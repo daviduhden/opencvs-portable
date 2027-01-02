@@ -135,7 +135,7 @@ cvs_edit(int argc, char **argv)
 	cvs_file_run(argc, argv, &cr);
 
 	if (cvsroot_is_remote()) {
-		cvs_client_send_files(argv, argc);
+		cvs_client_send_targets(argv, argc, flags);
 		cvs_client_senddir(".");
 		cvs_client_send_request("edit");
 		cvs_client_get_responses();
@@ -245,7 +245,7 @@ cvs_unedit(int argc, char **argv)
 	cvs_file_run(argc, argv, &cr);
 
 	if (cvsroot_is_remote()) {
-		cvs_client_send_files(argv, argc);
+		cvs_client_send_targets(argv, argc, flags);
 		cvs_client_senddir(".");
 		cvs_client_send_request("unedit");
 		cvs_client_get_responses();

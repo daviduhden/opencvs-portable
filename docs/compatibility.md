@@ -127,6 +127,14 @@ The remote client reports an error for `import -d` because the port does not
 transport source file timestamps. Remote `import -b` sends the selected vendor
 branch to the server.
 
+The client uses local checkout and export destinations, file arguments
+and recursion options to limit working-copy replies. When a remote
+alias expands to a directory outside the requested module, choose the
+intended destination with `-d`. File selection does not authorize an
+update of a sibling. Keep the working directory and its parents under
+exclusive control for the duration of a command. Prefix checks cannot
+prevent concurrent directory replacement.
+
 Archive publishing and Entries compaction flush file contents before
 replacement. On POSIX, the containing directory is also synchronized and
 a failure after publication is reported as such. Win32 flushes file data,

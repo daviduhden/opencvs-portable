@@ -139,7 +139,7 @@ cvs_add(int argc, char **argv)
 
 	if (cvsroot_is_remote()) {
 		cvs_client_senddir(".");
-		cvs_client_send_files(argv, argc);
+		cvs_client_send_targets(argv, argc, flags);
 		cvs_client_send_request("add");
 		cvs_client_get_responses();
 

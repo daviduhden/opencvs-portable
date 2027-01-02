@@ -100,6 +100,7 @@ void cvs_client_clear_sticky(char *);
 void cvs_client_senddir(const char *);
 void cvs_client_sendfile(struct cvs_file *);
 void cvs_client_send_files(char **, int);
+void cvs_client_send_targets(char **, int, int);
 
 void cvs_server_root(char *);
 void cvs_server_send_response(char *, ...)

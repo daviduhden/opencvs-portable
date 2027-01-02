@@ -107,7 +107,19 @@ struct cvs_req cvs_requests[] = {
     {"rannotate", 0, cvs_server_rannotate, 0}, {"noop", 0, NULL, 0},
     {"version", 0, cvs_server_version, 0}, {"", -1, NULL, 0}};
 
-static void  client_check_directory(char *, char *);
+extern int build_dirs;
+
+struct client_target {
+	char *path;
+	int   directory;
+	int   file;
+};
+
+static struct client_target *targets;
+static size_t ntargets;
+static int recurse_targets;
+
+static void  client_check_directory(char *, char *, const char *);
 static char *client_get_supported_responses(void);
 static char *lastdir = NULL;
 static int   end_of_response = 0;
@@ -157,7 +169,7 @@ client_check_relative(const char *path)
 	size_t	    length;
 
 	if (path == NULL || *path == '\0' || pc_any_absolute(path) ||
-	    strchr(path, '\\') != NULL || strchr(path, ':') != NULL)
+	    strpbrk(path, "\\:\r\n") != NULL)
 		fatal("unsafe pathname received from server");
 	for (component = path; *component != '\0'; component = end + 1) {
 		end = strchr(component, '/');
@@ -209,6 +221,89 @@ client_check_workdir(const char *path)
 		fatal(
 		    "server administrative directory is not a real directory");
 	}
+}
+
+/* Working files and administrative records occupy separate namespaces. */
+static void
+client_check_component(const char *name)
+{
+	size_t len = strlen(name);
+
+	if (len == 3 && (name[0] == 'C' || name[0] == 'c') &&
+	    (name[1] == 'V' || name[1] == 'v') &&
+	    (name[2] == 'S' || name[2] == 's'))
+		fatal("administrative CVS path is not a working file");
+#ifdef _WIN32
+	if (len != 0 && (name[len - 1] == ' ' || name[len - 1] == '.'))
+		fatal("ambiguous working path component");
+#endif
+}
+
+/* Compare and use the same path, without redundant dot components. */
+static void
+client_target_path(char *path)
+{
+	char  *part, *rest, *out = path;
+	size_t len;
+
+	STRIP_SLASH(path);
+	client_check_relative(path);
+	rest = path;
+	while ((part = strsep(&rest, "/")) != NULL) {
+		if (!strcmp(part, "."))
+			continue;
+		client_check_component(part);
+		len = strlen(part);
+		if (out != path)
+			*out++ = '/';
+		memmove(out, part, len);
+		out += len;
+	}
+	if (out == path)
+		*out++ = '.';
+	*out = '\0';
+}
+
+static void
+client_clear_targets(void)
+{
+	while (ntargets != 0)
+		free(targets[--ntargets].path);
+	free(targets);
+	targets = NULL;
+}
+
+/* A file operand grants only that leaf. A directory can grant descendants. */
+static void
+client_check_target(char *dir, const char *name)
+{
+	const struct client_target *t;
+	char path[PATH_MAX];
+	size_t i, n;
+
+	client_target_path(dir);
+	if (name != NULL) {
+		client_check_component(name);
+		(void)xsnprintf(path, sizeof(path), "%s/%s", dir, name);
+		client_target_path(path);
+	}
+	for (i = 0; i < ntargets; i++) {
+		t = &targets[i];
+		if (name != NULL && t->file && !strcmp(path, t->path))
+			break;
+		if (!t->directory)
+			continue;
+		if (!strcmp(dir, t->path))
+			break;
+		n = strlen(t->path);
+		if (recurse_targets &&
+		    (!strcmp(t->path, ".") ||
+			(!strncmp(dir, t->path, n) && dir[n] == '/')))
+			break;
+	}
+	if (i == ntargets)
+		fatal("server response outside requested target");
+	client_check_workdir(dir);
 }
 
 /*
@@ -329,14 +424,13 @@ client_write_metadata(const char *path, const char *text)
 }
 
 static void
-client_check_directory(char *data, char *repository)
+client_check_directory(char *data, char *repository, const char *name)
 {
 	CVSENTRIES *entlist;
 	char	   *entry, *parent, *base, *p;
 	char	    basebuf[PATH_MAX], parentbuf[PATH_MAX];
 
-	STRIP_SLASH(data);
-	client_check_workdir(data);
+	client_check_target(data, name);
 	(void)client_repository_relative(repository);
 
 	/* first directory we get is our module root */
@@ -386,6 +480,8 @@ int
 cvs_client_disconnect(void)
 {
 	int status, failed = 0;
+
+	client_clear_targets();
 	if (cvs_client_process.handle == 0)
 		return (0);
 	if (current_cvsroot->cr_srvin != NULL) {
@@ -589,6 +685,7 @@ cvs_client_get_responses(void)
 		cvs_client_read_response();
 
 	end_of_response = 0;
+	client_clear_targets();
 }
 
 void
@@ -769,6 +866,44 @@ cvs_client_sendfile(struct cvs_file *cf)
 	}
 }
 
+/* Snapshot local intent before any response can change the working tree. */
+void
+cvs_client_send_targets(char **argv, int argc, int flags)
+{
+	struct client_target *t;
+	struct stat st;
+	const char *dest = checkout_target_dir;
+	int checkout, i, count;
+
+	if (targets != NULL)
+		fatal("client command still in progress");
+	if (!cvs_noexec) {
+		checkout = cvs_cmdop == CVS_OP_CHECKOUT ||
+		    cvs_cmdop == CVS_OP_EXPORT;
+		if (!checkout)
+			dest = NULL;
+		count = dest != NULL || argc == 0 ? 1 : argc;
+		targets = xcalloc((size_t)count, sizeof(*targets));
+		recurse_targets = flags & CR_RECURSE_DIRS;
+		for (i = 0; i < count; i++) {
+			t = &targets[ntargets++];
+			t->path = xstrdup(dest != NULL ? dest :
+			    (argc == 0 ? "." : argv[i]));
+			client_target_path(t->path);
+			if (lstat(t->path, &st) == 0) {
+				t->directory = S_ISDIR(st.st_mode);
+				t->file = dest == NULL && S_ISREG(st.st_mode);
+			} else if (errno == ENOENT) {
+				t->directory = checkout ||
+				    (cvs_cmdop == CVS_OP_UPDATE && build_dirs);
+				t->file = dest == NULL;
+			} else
+				fatal("client target: %s", strerror(errno));
+		}
+	}
+	cvs_client_send_files(argv, argc);
+}
+
 void
 cvs_client_send_files(char **argv, int argc)
 {
@@ -859,7 +994,7 @@ cvs_client_checkedin(char *data)
 
 	dir = cvs_remote_input();
 	e = cvs_remote_input();
-	client_check_workdir(data);
+	client_check_target(data, client_repository_filename(dir));
 	newent = cvs_ent_parse(e);
 	if (strcmp(newent->ce_name, client_repository_filename(dir)))
 		fatal("Checked-in file and Entries names disagree");
@@ -936,9 +1071,7 @@ cvs_client_updated(char *data)
 	mode = cvs_remote_input();
 	len = cvs_remote_input();
 
-	client_check_directory(data, rpath);
 	p = client_repository_filename(rpath);
-	(void)xsnprintf(fpath, sizeof(fpath), "%s/%s", data, p);
 
 	flen = strtonum(len, 0, CVS_PROTOCOL_FILE_MAX, &errstr);
 	if (errstr != NULL)
@@ -977,6 +1110,8 @@ cvs_client_updated(char *data)
 
 	cvs_ent_free(e);
 
+	client_check_directory(data, rpath, p);
+	(void)xsnprintf(fpath, sizeof(fpath), "%s/%s", data, p);
 	client_receive_file(fpath, flen, fmode, now);
 	if (cvs_cmdop != CVS_OP_EXPORT) {
 		ent = cvs_ent_open(data);
@@ -1006,10 +1141,7 @@ cvs_client_merged(char *data)
 	mode = cvs_remote_input();
 	len = cvs_remote_input();
 
-	client_check_directory(data, rpath);
-
 	name = client_repository_filename(rpath);
-	(void)xsnprintf(fpath, sizeof(fpath), "%s/%s", data, name);
 	parsed = cvs_ent_parse(entry);
 	if (strcmp(parsed->ce_name, name))
 		fatal("Merged file and Entries names disagree");
@@ -1025,6 +1157,8 @@ cvs_client_merged(char *data)
 	fmode &= ~cvs_umask;
 
 	time(&now);
+	client_check_directory(data, rpath, name);
+	(void)xsnprintf(fpath, sizeof(fpath), "%s/%s", data, name);
 	client_receive_file(fpath, flen, fmode, now);
 	ent = cvs_ent_open(data);
 	cvs_ent_add(ent, entry);
@@ -1044,8 +1178,8 @@ cvs_client_removed(char *data)
 		fatal("Missing argument for Removed");
 
 	rpath = cvs_remote_input();
-	client_check_workdir(data);
 	filename = client_repository_filename(rpath);
+	client_check_target(data, filename);
 
 	entlist = cvs_ent_open(data);
 	(void)xsnprintf(fpath, PATH_MAX, "%s/%s", data, filename);
@@ -1067,8 +1201,8 @@ cvs_client_remove_entry(char *data)
 		fatal("Missing argument for Remove-entry");
 
 	rpath = cvs_remote_input();
-	client_check_workdir(data);
 	filename = client_repository_filename(rpath);
+	client_check_target(data, filename);
 
 	entlist = cvs_ent_open(data);
 	cvs_ent_remove(entlist, filename);
@@ -1087,7 +1221,7 @@ cvs_client_set_static_directory(char *data)
 	STRIP_SLASH(data);
 
 	dir = cvs_remote_input();
-	client_check_workdir(data);
+	client_check_target(data, NULL);
 	(void)client_repository_relative(dir);
 	free(dir);
 
@@ -1110,7 +1244,7 @@ cvs_client_clear_static_directory(char *data)
 	STRIP_SLASH(data);
 
 	dir = cvs_remote_input();
-	client_check_workdir(data);
+	client_check_target(data, NULL);
 	(void)client_repository_relative(dir);
 	free(dir);
 
@@ -1138,7 +1272,7 @@ cvs_client_set_sticky(char *data)
 	if (cvs_cmdop == CVS_OP_EXPORT)
 		goto out;
 
-	client_check_directory(data, dir);
+	client_check_directory(data, dir, NULL);
 
 	(void)xsnprintf(tagpath, PATH_MAX, "%s/%s", data, CVS_PATH_TAG);
 
@@ -1165,7 +1299,7 @@ cvs_client_clear_sticky(char *data)
 		return;
 	}
 
-	client_check_directory(data, dir);
+	client_check_directory(data, dir, NULL);
 
 	(void)xsnprintf(tagpath, PATH_MAX, "%s/%s", data, CVS_PATH_TAG);
 	(void)unlink(tagpath);
