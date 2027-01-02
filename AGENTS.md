@@ -106,7 +106,9 @@ parser output, relevant documentation and test evidence after a reviewed sync.
 Keep local and remote `commit -F` behavior aligned. The originating process
 reads the message and sends its text with the standard message option.
 Run the native transport fixture with a multiline file and verify the
-resulting revision log.
+resulting revision log. Keep each command's message ownership explicit.
+The add command borrows the active argument. Import and commit own their
+messages and release them on every normal return, including empty changes.
 
 ## GitHub security integration
 

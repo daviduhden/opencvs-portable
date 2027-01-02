@@ -56,8 +56,8 @@ static BUF *import_get_rcsdiff(struct cvs_file *, RCSNUM *);
 
 #define IMPORT_DEFAULT_BRANCH "1.1.1"
 
-extern char *loginfo;
-extern char *logmsg;
+static char *loginfo;
+static char *logmsg;
 
 static char  *import_branch = IMPORT_DEFAULT_BRANCH;
 static char  *vendor_tag = NULL;
@@ -83,7 +83,11 @@ cvs_import(int argc, char **argv)
 	char		     repo[PATH_MAX], *arg = ".";
 	struct cvs_recursion cr;
 	struct trigger_list *line_list;
+	int		     result = 0;
 
+	import_branch = IMPORT_DEFAULT_BRANCH;
+	import_conflicts = dflag = kflag = 0;
+	koptstr = NULL;
 	while ((ch = getopt(argc, argv, cvs_cmd_import.cmd_opts)) != -1) {
 		switch (ch) {
 		case 'b':
@@ -102,7 +106,8 @@ cvs_import(int argc, char **argv)
 			}
 			break;
 		case 'm':
-			logmsg = optarg;
+			free(logmsg);
+			logmsg = xstrdup(optarg);
 			break;
 		default:
 			fatal("%s", cvs_cmd_import.cmd_synopsis);
@@ -166,11 +171,13 @@ cvs_import(int argc, char **argv)
 		cvs_client_send_request("import");
 
 		cvs_client_get_responses();
-		return (0);
+		goto done;
 	}
 
-	if (cvs_logmsg_verify(logmsg))
-		return (1);
+	if (cvs_logmsg_verify(logmsg)) {
+		result = 1;
+		goto done;
+	}
 
 	(void)xsnprintf(repo, sizeof(repo), "%s/%s", current_cvsroot->cr_dir,
 	    import_repository);
@@ -208,7 +215,11 @@ cvs_import(int argc, char **argv)
 	}
 
 	free(loginfo);
-	return (0);
+	loginfo = NULL;
+done:
+	free(logmsg);
+	logmsg = NULL;
+	return (result);
 }
 
 static void

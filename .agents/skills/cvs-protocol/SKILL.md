@@ -37,3 +37,7 @@ for repeatable framing and failure tests.
 Check `core.remote_commit_message_file` when changing message handling.
 Use the local file name only on the originating client. Verify the text,
 including continuation lines, in the resulting archive.
+
+Keep the message for each of add, import and commit private to that
+command. Check repeated message options and an unchanged working copy,
+including the path that returns without publishing a revision.

@@ -1397,6 +1397,25 @@ test_case security => configured_server_root => sub {
     );
 };
 
+test_case core => commit_message_selection => sub {
+    my ($s) = @_;
+    my $work = populated($s);
+    my $file = path( $work, 'sample.txt' );
+    my $archive = path( $s->{repo}, 'module', 'sample.txt,v' );
+    my $before = sha256_hex( read_bytes($archive) );
+    cvs( $s, [ 'commit', '-m', 'empty change', 'sample.txt' ], cwd => $work );
+    equal( sha256_hex( read_bytes($archive) ), $before,
+        'Unchanged file received a revision' );
+    changed( $file, "new content\n" );
+    cvs(
+        $s, [ 'commit', '-m', 'first draft', '-m', 'final draft', 'sample.txt' ],
+        cwd => $work
+    );
+    my $bytes = read_bytes($archive);
+    check( $bytes =~ /final draft/ && $bytes !~ /first draft/,
+        'Commit did not use the last message' );
+};
+
 test_case core => remote_commit_message_file => sub {
     my ($s) = @_;
     my $env = remote_environment( $s, $opencvs );

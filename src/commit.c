@@ -61,8 +61,8 @@ struct cvs_flisthead files_added;
 struct cvs_flisthead files_removed;
 struct cvs_flisthead files_modified;
 
-char *logmsg = NULL;
-char *loginfo = NULL;
+static char *logmsg;
+static char *loginfo;
 
 static int conflicts_found;
 
@@ -150,7 +150,7 @@ cvs_commit(int argc, char **argv)
 		    conflicts_found);
 
 	if (RB_EMPTY(&files_affected))
-		return (0);
+		goto end;
 
 	if (cvsroot_is_remote()) {
 		if (logmsg == NULL) {
@@ -228,6 +228,7 @@ cvs_commit(int argc, char **argv)
 			    line_list, &files_info);
 
 			free(loginfo);
+			loginfo = NULL;
 			cvs_trigger_freelist(line_list);
 			cvs_trigger_freeinfo(&files_info);
 		}
@@ -246,6 +247,7 @@ cvs_commit(int argc, char **argv)
 end:
 	cvs_trigger_freeinfo(&files_info);
 	free(logmsg);
+	logmsg = NULL;
 	return (result);
 }
 

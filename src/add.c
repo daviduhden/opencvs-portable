@@ -58,8 +58,8 @@ int	     kflag = 0;
 static u_int added_files = 0;
 static char  kbuf[8];
 
-extern char *logmsg;
-extern char *loginfo;
+static char *logmsg;
+static char *loginfo;
 
 struct cvs_cmd cvs_cmd_add = {CVS_OP_ADD, CVS_USE_WDIR, "add", {"ad", "new"},
     "Add a new file or directory to the repository",
@@ -72,6 +72,10 @@ cvs_add(int argc, char **argv)
 	int		     flags;
 	struct cvs_recursion cr;
 
+	/* The optional message is borrowed only for this invocation. */
+	logmsg = NULL;
+	added_files = 0;
+	kflag = 0;
 	flags = CR_REPO;
 
 	while ((ch = getopt(argc, argv, cvs_cmd_add.cmd_opts)) != -1) {
@@ -113,8 +117,10 @@ cvs_add(int argc, char **argv)
 		if (logmsg != NULL)
 			cvs_client_send_logmsg(logmsg);
 	} else {
-		if (logmsg != NULL && cvs_logmsg_verify(logmsg))
+		if (logmsg != NULL && cvs_logmsg_verify(logmsg)) {
+			logmsg = NULL;
 			return (0);
+		}
 
 		cr.fileproc = cvs_add_local;
 	}
@@ -143,6 +149,7 @@ cvs_add(int argc, char **argv)
 		}
 	}
 
+	logmsg = NULL;
 	return (0);
 }
 
@@ -407,6 +414,7 @@ add_directory(struct cvs_file *cf)
 			cvs_trigger_freeinfo(&files_info);
 			cvs_trigger_freelist(line_list);
 			free(loginfo);
+			loginfo = NULL;
 		}
 	}
 
