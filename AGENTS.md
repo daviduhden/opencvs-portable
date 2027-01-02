@@ -272,3 +272,7 @@ For repeated init, check the normal file/archive pair, an orphan archive
 and a symbolic link separately in core.init_absent_root_and_repeat.
 Keep the no-follow descriptor validation and exclusive creation paths
 distinct. Run the core suite on both POSIX and Windows.
+
+RCS lines borrow counted byte ranges. Check keyword expansion both at EOF
+and before another line. Keep ownership of any inserted lines explicit so
+the common line-list cleanup can release them after either output path.

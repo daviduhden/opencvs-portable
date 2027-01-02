@@ -2392,7 +2392,7 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 					break;
 			}
 
-			if (*c != '$') {
+			if (c > fin || *c != '$') {
 				c = start;
 				continue;
 			}
@@ -2493,6 +2493,7 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 			if (kwtype & RCS_KW_LOG) {
 				char		 linebuf[256];
 				struct rcs_line *cur, *lp;
+				BUF		*tail;
 				char  *logp, *l_line, *prefix, *q, *sprefix;
 				size_t i;
 
@@ -2553,6 +2554,7 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 				xasprintf((char **)&(lp->l_line), "%s%s\n",
 				    prefix, linebuf);
 				lp->l_len = strlen((const char *)lp->l_line);
+				lp->l_needsfree = 1;
 				TAILQ_INSERT_AFTER(
 				    &(lines->l_lines), cur, lp, l_list);
 				cur = lp;
@@ -2575,28 +2577,26 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 
 					lp->l_len =
 					    strlen((const char *)lp->l_line);
+					lp->l_needsfree = 1;
 					TAILQ_INSERT_AFTER(
 					    &(lines->l_lines), cur, lp, l_list);
 					cur = lp;
 				}
 				free(logp);
 
-				/*
-				 * This is just another hairy mess, but it must
-				 * be done: All characters behind Log will be
-				 * written in a new line next to log messages.
-				 * But that's not enough, we have to strip all
-				 * trailing whitespaces of our prefix.
-				 */
-				lp = xcalloc(1, sizeof(*lp));
-				xasprintf(
-				    (char **)&lp->l_line, "%s%s", sprefix, end);
-				lp->l_len = strlen((const char *)lp->l_line);
-				TAILQ_INSERT_AFTER(
-				    &(lines->l_lines), cur, lp, l_list);
-				cur = lp;
-
-				end = line->l_line + line->l_len - 1;
+				/* The suffix is a counted view of this line. */
+				if (*sprefix != '\0' || end <= fin) {
+					tail = buf_alloc(1);
+					buf_puts(tail, sprefix);
+					buf_append(tail, end,
+					    (size_t)(fin + 1 - end));
+					lp = xcalloc(1, sizeof(*lp));
+					lp->l_len = buf_len(tail);
+					lp->l_line = buf_release(tail);
+					lp->l_needsfree = 1;
+					TAILQ_INSERT_AFTER(
+					    &(lines->l_lines), cur, lp, l_list);
+				}
 
 				free(prefix);
 				free(sprefix);
@@ -2631,7 +2631,7 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 				fatal("rcs_kwexp_line: truncated");
 
 		/* Concatenate everything together. */
-		tmpbuf = buf_alloc(len + strlen(expbuf));
+		tmpbuf = buf_alloc(len);
 		/* Append everything before keyword. */
 		buf_append(tmpbuf, line->l_line, start - line->l_line);
 		/* Append keyword. */
@@ -2639,7 +2639,10 @@ rcs_kwexp_line(char *rcsfile, struct rcs_delta *rdp, struct rcs_lines *lines,
 		/* Point c to end of keyword. */
 		tlen = buf_len(tmpbuf) - 1;
 		/* Append everything after keyword. */
-		buf_append(tmpbuf, end, line->l_line + line->l_len - end);
+		if ((mode & RCS_KWEXP_VAL) && (kwtype & RCS_KW_LOG))
+			buf_putc(tmpbuf, '\n');
+		else
+			buf_append(tmpbuf, end, (size_t)(fin + 1 - end));
 		c = buf_get(tmpbuf) + tlen;
 		/* Point fin to end of data. */
 		fin = buf_get(tmpbuf) + buf_len(tmpbuf) - 1;

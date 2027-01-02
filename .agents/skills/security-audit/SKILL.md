@@ -79,3 +79,8 @@ For init, distinguish an existing regular administrator file with its
 archive from an orphan archive. Test the latter before introducing a
 symlink fixture so an unconditional archive rejection cannot pass both
 checks. Verify the archive bytes and the absence of a recreated file.
+
+Exercise `security.counted_keyword_lines` in the sanitizer job. Verify the
+last line with no newline, the literal incomplete keyword, and the number
+of copies of the following line. The buffer and descriptor writers share
+the line views from `cvs_splitlines`.

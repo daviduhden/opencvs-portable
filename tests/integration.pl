@@ -1079,6 +1079,27 @@ test_case security => invalid_data_limit_rejects_repository_operation => sub {
     check( !-e path( $s->{base}, 'module' ),
         'Invalid data limit left a populated working copy' );
 };
+test_case security => counted_keyword_lines => sub {
+    my ($s) = @_;
+    my $work = populated(
+        $s,
+        {
+            'end.txt'     => '$Log$',
+            'suffix.txt'  => '# $Log$' . " suffix\nnext line\n",
+            'literal.txt' => '$Log: unfinished'
+        }
+    );
+    my $end = read_bytes( path( $work, 'end.txt' ) );
+    check( $end =~ /\A\$Log: end\.txt,v \$\nRevision / && $end =~ /\n\z/,
+        'Expected an expanded log at end of file' );
+    my $suffix = read_bytes( path( $work, 'suffix.txt' ) );
+    check( $suffix =~ /\n# suffix\nnext line\n\z/,
+        'Log expansion changed the line suffix' );
+    my @following = $suffix =~ /^next line$/mg;
+    check( @following == 1, 'Log expansion repeated the next line' );
+    equal( read_bytes( path( $work, 'literal.txt' ) ), '$Log: unfinished' );
+};
+
 test_case security => malformed_rcs_rejected_without_crash => sub {
     my ($s) = @_;
     populated($s);
