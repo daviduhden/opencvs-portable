@@ -59,6 +59,11 @@ Run Agent Knowledge Validation against the full change range. When code and
 guidance land in separate commits, select the commit before both so the
 validator can see the implementation and its corresponding instruction updates.
 
+Check terminal diagnostics and JSON independently. Require escaped
+controls in displayed paths and execution diagnostics on stderr. Decode
+JSON before checking that each original file name survived. Include Unicode
+separators and ordinary accented names in the same fixture.
+
 For comment-only changes, compare executable text before selecting the hosted
 revision. Perl fixture heredocs and workflow block scalars can contain
 comment-looking lines that are data or shell input. Check those blocks in

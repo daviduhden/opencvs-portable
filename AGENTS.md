@@ -157,6 +157,12 @@ workflow with the commit before the change range as its base.
 The Perl validator follows the openutils Agent Knowledge Validation 1.0.0
 contract and adds the Portable OpenCVS requirement to update both files.
 
+For validator output changes, check both the human and machine formats.
+Keep control characters in file names escaped in terminal output and
+preserve the original paths in decoded JSON. Neither rendering mode changes
+the status or exit code. Include Unicode separators as well as ASCII
+controls when checking this distinction.
+
 For every compiler warning, build failure, crash, portability defect, test
 failure, sanitizer report, or data integrity problem, record the originating
 run and SHA (or mark the finding as static). Trace the root cause through
