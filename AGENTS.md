@@ -122,8 +122,14 @@ default setup is configured remotely for `actions` and `c-cpp`; do not add a
 uploads zizmor SARIF under category `zizmor` and rejects findings in a separate
 gate; `release.yml` keeps plain zizmor output because its audit checks out a tag
 commit under a branch dispatch context. Keep the zizmor action pin and CLI
-version synchronized and grant `security-events: write` only to the `ci.yml`
-audit job. Dependency review runs
+version synchronized between `ci.yml` and `release.yml`, using the zizmor
+release shipped by the action tag. Verify each action commit SHA against its
+release tag. Since zizmor-action 0.10.0 the action fetches a hash-verified
+standalone wheel with `curl` and `unzip` instead of Python and pip, so validate
+action upgrades with the manual static audit. Generate ephemeral loopback SSH
+test keys with RSA-3072 or P-384 so the zizmor weak-keygen audit stays clean;
+do not suppress audit findings. Grant `security-events: write`
+only to the `ci.yml` audit job. Dependency review runs
 only through its manual owner-gated workflow with explicit base/head refs;
 license checks stay disabled until the project defines a license policy.
 Dependabot version updates cover only GitHub Actions because no package-manager

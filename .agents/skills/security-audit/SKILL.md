@@ -50,7 +50,9 @@ updates cover only GitHub Actions; C and imported BSD dependencies remain govern
 provenance manifests and license checks. Secret scanning and push protection
 are enabled remotely; never add real credentials or weaken `.gitignore` secret
 patterns. Verify newly introduced action pins against their full commit SHAs
-before use.
+before use. When zizmor reports weak-keygen findings for ephemeral test keys,
+replace the key parameters with CNSA 2.0-compliant values such as RSA-3072 or
+P-384 instead of disabling the audit or ignoring findings.
 
 After a static audit, match the run's head SHA to the `zizmor` category in
 Code Scanning and check the separate finding gate. Confirm that only the

@@ -22,7 +22,12 @@ The musl jobs use Alpine 3.24.4. Keep the image digest aligned across CI
 and Release, and verify the resulting musl archives in CI.
 
 Keep the zizmor action pin and explicit zizmor CLI version synchronized
-between `ci.yml` and `release.yml`. `ci.yml` uploads SARIF under category
+between `ci.yml` and `release.yml`, matching the CLI release shipped by the
+action tag. When upgrading `zizmor-action`, verify the full commit SHA against
+the upstream release tag and validate the candidate branch with the manual
+static audit workflow. Starting with 0.10.0 the action downloads a
+SHA-256-pinned wheel with `curl` and `unzip` rather than Python and pip; the
+runner must provide both tools. `ci.yml` uploads SARIF under category
 `zizmor` with job-scoped `security-events: write` and a separate zero-finding
 gate; do not remove that fail step because zizmor's SARIF format exits
 successfully when findings are present. `release.yml` audits a checked-out tag
