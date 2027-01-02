@@ -77,26 +77,35 @@ int   cvs_server(int, char **);
 char *cvs_server_path = NULL;
 
 static char	  *server_currentdir = NULL;
-static char	 **server_argv;
-static int	   server_argc = 1;
 static const char *server_allowed_root;
 
-/* Some command options borrow strings from argv for the session. */
+/* Each command owns its vector. Option strings can outlive the command. */
 static struct server_args {
 	struct server_args *previous;
 	char		  **argv;
 	int		    argc;
-} *completed_args;
+} *active;
+
+static void
+server_begin_command(void)
+{
+	struct server_args *args;
+
+	args = xcalloc(1, sizeof(*args));
+	args->previous = active;
+	active = args;
+	args->argv = xcalloc(2, sizeof(*args->argv));
+	args->argv[0] = xstrdup("server");
+	args->argc = 1;
+}
 
 static void
 server_free_args(void)
 {
 	struct server_args *args;
 
-	cvs_freeargv(server_argv, server_argc);
-	free(server_argv);
-	while ((args = completed_args) != NULL) {
-		completed_args = args->previous;
+	while ((args = active) != NULL) {
+		active = args->previous;
 		cvs_freeargv(args->argv, args->argc);
 		free(args->argv);
 		free(args);
@@ -107,24 +116,11 @@ server_free_args(void)
 static void
 server_finish_command(void)
 {
-	struct server_args *args;
-	char **next;
-
 	if (chdir(cvs_server_path) == -1)
 		fatal("cannot return to server workspace: %s", strerror(errno));
 
-	/* Preserve borrowed values without passing old options on. */
-	if (server_argc > 1) {
-		next = xcalloc(2, sizeof(*next));
-		next[0] = xstrdup("server");
-		args = xmalloc(sizeof(*args));
-		args->argv = server_argv;
-		args->argc = server_argc;
-		args->previous = completed_args;
-		completed_args = args;
-		server_argv = next;
-		server_argc = 1;
-	}
+	if (active->argc > 1)
+		server_begin_command();
 	optarg = NULL;
 	optind = 1;
 	optreset = 1;
@@ -167,10 +163,9 @@ cvs_server(int argc, char **argv)
 
 	cvs_server_active = 1;
 
-	server_argv = xcalloc(server_argc + 1, sizeof(*server_argv));
-	server_argv[0] = xstrdup("server");
 	if (atexit(server_free_args) != 0)
 		fatal("cannot register server argument cleanup");
+	server_begin_command();
 
 	(void)xasprintf(&temporary, "%s/cvs-serv-XXXXXX", cvs_tmpdir);
 
@@ -592,12 +587,12 @@ cvs_server_argument(char *data)
 	if (data == NULL)
 		fatal("Missing argument for Argument");
 
-	if (server_argc > INT_MAX - 2)
+	if (active->argc > INT_MAX - 2)
 		fatal("too many protocol arguments");
-	server_argv = xreallocarray(
-	    server_argv, (size_t)server_argc + 2, sizeof(*server_argv));
-	server_argv[server_argc] = xstrdup(data);
-	server_argv[++server_argc] = NULL;
+	active->argv = xreallocarray(
+	    active->argv, (size_t)active->argc + 2, sizeof(*active->argv));
+	active->argv[active->argc] = xstrdup(data);
+	active->argv[++active->argc] = NULL;
 }
 
 void
@@ -608,19 +603,19 @@ cvs_server_argumentx(char *data)
 
 	if (data == NULL)
 		fatal("Missing argument for ArgumentX");
-	if (server_argc == 1)
+	if (active->argc == 1)
 		fatal("Protocol Error: ArgumentX without previous argument");
 
-	idx = server_argc - 1;
+	idx = active->argc - 1;
 
-	oldlen = strlen(server_argv[idx]);
+	oldlen = strlen(active->argv[idx]);
 	extra = strlen(data);
 	if (oldlen > SIZE_MAX - 2 || extra > SIZE_MAX - oldlen - 2)
 		fatal("protocol argument size overflow");
 	len = oldlen + extra + 2;
-	server_argv[idx] = xreallocarray(server_argv[idx], len, sizeof(char));
-	strlcat(server_argv[idx], "\n", len);
-	strlcat(server_argv[idx], data, len);
+	active->argv[idx] = xreallocarray(active->argv[idx], len, sizeof(char));
+	strlcat(active->argv[idx], "\n", len);
+	strlcat(active->argv[idx], data, len);
 }
 
 void
@@ -645,7 +640,7 @@ cvs_server_add(char *data)
 
 	cvs_cmdop = CVS_OP_ADD;
 	cmdp->cmd_flags = cvs_cmd_add.cmd_flags;
-	cvs_add(server_argc, server_argv);
+	cvs_add(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -658,7 +653,7 @@ cvs_server_import(char *data)
 
 	cvs_cmdop = CVS_OP_IMPORT;
 	cmdp->cmd_flags = cvs_cmd_import.cmd_flags;
-	if (cvs_import(server_argc, server_argv) != 0)
+	if (cvs_import(active->argc, active->argv) != 0)
 		cvs_server_send_response("error  import failed");
 	else
 		cvs_server_send_response("ok");
@@ -673,7 +668,7 @@ cvs_server_admin(char *data)
 
 	cvs_cmdop = CVS_OP_ADMIN;
 	cmdp->cmd_flags = cvs_cmd_admin.cmd_flags;
-	cvs_admin(server_argc, server_argv);
+	cvs_admin(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -686,7 +681,7 @@ cvs_server_annotate(char *data)
 
 	cvs_cmdop = CVS_OP_ANNOTATE;
 	cmdp->cmd_flags = cvs_cmd_annotate.cmd_flags;
-	cvs_annotate(server_argc, server_argv);
+	cvs_annotate(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -699,7 +694,7 @@ cvs_server_rannotate(char *data)
 
 	cvs_cmdop = CVS_OP_RANNOTATE;
 	cmdp->cmd_flags = cvs_cmd_rannotate.cmd_flags;
-	cvs_annotate(server_argc, server_argv);
+	cvs_annotate(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -712,7 +707,7 @@ cvs_server_commit(char *data)
 
 	cvs_cmdop = CVS_OP_COMMIT;
 	cmdp->cmd_flags = cvs_cmd_commit.cmd_flags;
-	if (cvs_commit(server_argc, server_argv) != 0)
+	if (cvs_commit(active->argc, active->argv) != 0)
 		cvs_server_send_response("error  commit failed");
 	else
 		cvs_server_send_response("ok");
@@ -727,7 +722,7 @@ cvs_server_checkout(char *data)
 
 	cvs_cmdop = CVS_OP_CHECKOUT;
 	cmdp->cmd_flags = cvs_cmd_checkout.cmd_flags;
-	cvs_checkout(server_argc, server_argv);
+	cvs_checkout(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -740,7 +735,7 @@ cvs_server_diff(char *data)
 
 	cvs_cmdop = CVS_OP_DIFF;
 	cmdp->cmd_flags = cvs_cmd_diff.cmd_flags;
-	cvs_diff(server_argc, server_argv);
+	cvs_diff(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -753,7 +748,7 @@ cvs_server_rdiff(char *data)
 
 	cvs_cmdop = CVS_OP_RDIFF;
 	cmdp->cmd_flags = cvs_cmd_rdiff.cmd_flags;
-	cvs_diff(server_argc, server_argv);
+	cvs_diff(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -766,7 +761,7 @@ cvs_server_export(char *data)
 
 	cvs_cmdop = CVS_OP_EXPORT;
 	cmdp->cmd_flags = cvs_cmd_export.cmd_flags;
-	cvs_export(server_argc, server_argv);
+	cvs_export(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -786,7 +781,7 @@ cvs_server_init(char *data)
 
 	cvs_cmdop = CVS_OP_INIT;
 	cmdp->cmd_flags = cvs_cmd_init.cmd_flags;
-	cvs_init(server_argc, server_argv);
+	cvs_init(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -799,7 +794,7 @@ cvs_server_release(char *data)
 
 	cvs_cmdop = CVS_OP_RELEASE;
 	cmdp->cmd_flags = cvs_cmd_release.cmd_flags;
-	cvs_release(server_argc, server_argv);
+	cvs_release(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -812,7 +807,7 @@ cvs_server_remove(char *data)
 
 	cvs_cmdop = CVS_OP_REMOVE;
 	cmdp->cmd_flags = cvs_cmd_remove.cmd_flags;
-	cvs_remove(server_argc, server_argv);
+	cvs_remove(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -825,7 +820,7 @@ cvs_server_status(char *data)
 
 	cvs_cmdop = CVS_OP_STATUS;
 	cmdp->cmd_flags = cvs_cmd_status.cmd_flags;
-	cvs_status(server_argc, server_argv);
+	cvs_status(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -838,7 +833,7 @@ cvs_server_log(char *data)
 
 	cvs_cmdop = CVS_OP_LOG;
 	cmdp->cmd_flags = cvs_cmd_log.cmd_flags;
-	cvs_getlog(server_argc, server_argv);
+	cvs_getlog(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -853,7 +848,7 @@ cvs_server_rlog(char *data)
 
 	cvs_cmdop = CVS_OP_RLOG;
 	cmdp->cmd_flags = cvs_cmd_rlog.cmd_flags;
-	cvs_getlog(server_argc, server_argv);
+	cvs_getlog(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -866,7 +861,7 @@ cvs_server_tag(char *data)
 
 	cvs_cmdop = CVS_OP_TAG;
 	cmdp->cmd_flags = cvs_cmd_tag.cmd_flags;
-	cvs_tag(server_argc, server_argv);
+	cvs_tag(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -881,7 +876,7 @@ cvs_server_rtag(char *data)
 
 	cvs_cmdop = CVS_OP_RTAG;
 	cmdp->cmd_flags = cvs_cmd_rtag.cmd_flags;
-	cvs_tag(server_argc, server_argv);
+	cvs_tag(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -894,7 +889,7 @@ cvs_server_update(char *data)
 
 	cvs_cmdop = CVS_OP_UPDATE;
 	cmdp->cmd_flags = cvs_cmd_update.cmd_flags;
-	cvs_update(server_argc, server_argv);
+	cvs_update(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -904,7 +899,7 @@ cvs_server_version(char *data)
 	(void)data;
 	cvs_cmdop = CVS_OP_VERSION;
 	cmdp->cmd_flags = cvs_cmd_version.cmd_flags;
-	cvs_version(server_argc, server_argv);
+	cvs_version(active->argc, active->argv);
 	cvs_server_send_response("ok");
 }
 
@@ -961,10 +956,10 @@ cvs_server_exp_modules(char *module)
 	struct module_checkout *mo;
 	struct cvs_filelist    *fl;
 
-	if (server_argc != 2)
+	if (active->argc != 2)
 		fatal("expand-modules with no arguments");
 
-	mo = cvs_module_lookup(server_argv[1]);
+	mo = cvs_module_lookup(active->argv[1]);
 
 	RB_FOREACH(fl, cvs_flisthead, &(mo->mc_modules))
 	cvs_server_send_response("Module-expansion %s", fl->file_path);
@@ -975,7 +970,7 @@ cvs_server_exp_modules(char *module)
 	free(mo);
 	cvs_server_send_response("ok");
 
-	server_argc--;
-	free(server_argv[1]);
-	server_argv[1] = NULL;
+	active->argc--;
+	free(active->argv[1]);
+	active->argv[1] = NULL;
 }

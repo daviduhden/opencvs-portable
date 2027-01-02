@@ -1387,11 +1387,12 @@ test_case core => server_command_sequence => sub {
     my $result = server(
         $s, protocol_prefix($s)
           . "Argument -h\nArgument module\nrlog\n"
+          . "Argument -h\nArgument module/sample.txt\nrlog\n"
           . "Directory .\n$root\nversion\n"
     );
     equal( $result->{code}, 0, 'Command sequence failed' );
     my @ack = $result->{text} =~ /^ok\r?$/mg;
-    equal( scalar @ack, 2, 'Expected one reply per command' );
+    equal( scalar @ack, 3, 'Expected one reply per command' );
     check( $result->{text} =~ /sample\.txt/, 'Missing file history' );
 };
 

@@ -43,9 +43,10 @@ command. Check repeated message options and an unchanged working copy,
 including the path that returns without publishing a revision.
 
 Use `core.server_command_sequence` to check multiple commands on one
-connection. Count the terminal replies. Preserve the active root and
-working directory selection while resetting the process directory and
-the option parser before reading the next request.
+connection, including two distinct sets of arguments. Count the terminal
+replies. Check ownership of both vectors at session cleanup.
+Preserve the active root and working directory selection while resetting
+the process directory and the option parser before the next request.
 
 Validate server file operands, checkout destinations and module arguments
 before use. Keep the relative path check separate from validation of

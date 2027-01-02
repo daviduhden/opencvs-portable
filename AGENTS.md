@@ -111,9 +111,10 @@ The add command borrows the active argument. Import and commit own their
 messages and release them on every normal return, including empty changes.
 Between complete server commands, return to the session workspace and
 restart argument parsing. Preserve session-owned option strings until
-their last consumer has finished. Check server operands before module
-lookup and file access. Keep absolute internal repository paths separate
-from relative wire paths.
+their last consumer has finished. Each command owns its argument vector
+from allocation through the single session cleanup loop.
+Check server operands before module lookup and file access. Keep absolute
+internal repository paths separate from relative wire paths.
 
 Bind file and metadata responses to the local operands before writing.
 Keep the requested checkout destination, recursion policy and exact file
