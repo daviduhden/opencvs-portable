@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Existing signed prerelease tag (for example v0.1.0-alpha.1)
+        description: Signed prerelease tag at the selected ref (for example v0.1.0-alpha.1)
         required: true
         type: string
       publish:
@@ -46,15 +46,26 @@ jobs:
       sha: ${{ steps.metadata.outputs.sha }}
       tag_object: ${{ steps.metadata.outputs.tag_object }}
     steps:
+      - name: Require the default branch or the selected prerelease tag
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ] &&
+             [ "$GITHUB_REF" != "refs/tags/$RELEASE_TAG" ]; then
+            echo 'Select the default branch or the signed prerelease tag.' >&2
+            exit 1
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Resolve and verify the existing signed prerelease tag
+          ref: ${{ github.sha }}
+      - name: Verify the signed prerelease tag targets the dispatch commit
         id: metadata
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ inputs.tag }}
-        run: perl scripts/release-check.pl --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --output "$RUNNER_TEMP/release-metadata.json"
+        run: perl scripts/release-check.pl --tag "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" --expected-sha "$GITHUB_SHA" --output "$RUNNER_TEMP/release-metadata.json"
 
   # Check the parser at the resolved commit. Native builds consume that
   # commit's distributed copy independently of the regenerated artifact.
@@ -70,7 +81,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - name: Generate the public-domain date parser
         run: sh scripts/check-date-parser.sh generate "$RUNNER_TEMP/parser-check"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -96,7 +107,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - name: Lint and compile the Windows manual
         run: cmake "-DPC_CHM_OUTPUT_DIR=$RUNNER_TEMP/windows-help" -DPC_CHM_COMPILER=/usr/bin/chmcmd-3.2.2 -P cmake/BuildHtmlHelp.cmake
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -131,7 +142,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - name: Install native test dependencies
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y gcc clang cmake ninja-build perl cvs
       - name: Configure
@@ -218,7 +229,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-html-help
@@ -312,7 +323,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: windows-html-help
@@ -375,7 +386,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - name: Compile and test against musl inside the hosted runner
         env:
           PC_SOURCE_REVISION: ${{ needs.release-metadata.outputs.sha }}
@@ -431,7 +442,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - name: Validate the project knowledge and maintenance tools
         run: |
           perl scripts/check-project-guidance.pl
@@ -450,9 +461,8 @@ jobs:
           name: upstream-stage-report
           path: ${{ runner.temp }}/opencvs-upstream-stage/report.json
           if-no-files-found: error
-      # This job checks out a signed tag commit while the dispatch ref is a
-      # branch. Keep plain zizmor output so findings fail without uploading
-      # SARIF for a mismatched ref/SHA; ci.yml handles Code Scanning SARIF.
+      # Only CI publishes SARIF. Fail on findings directly here so release
+      # qualification needs no security-events write permission.
       - uses: zizmorcore/zizmor-action@1e39f8d373aa54ec2f761ee0c382a90848d21b38 # v0.10.0
         with:
           version: v1.34.0
@@ -471,7 +481,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: package-*
@@ -507,7 +517,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.release-metadata.outputs.sha }}
+          ref: ${{ github.sha }}
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           pattern: package-*

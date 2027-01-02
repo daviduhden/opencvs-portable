@@ -52,7 +52,12 @@ the help digest in each producer manifest against the archived file.
 
 Before dispatch, inspect the exact revision and its evidence, create/push the
 reviewed signed prerelease tag through normal authorized Git operations, and
-select that tag in the workflow. Publication is an external mutation: an agent
+select that tag in the workflow. The dispatch ref must be the same signed
+tag or the default branch at that exact commit. If the branch has advanced,
+select the reviewed tag as the dispatch ref and verify the workflow on that
+tag. The metadata check compares the signed target with `GITHUB_SHA` before
+qualification. All jobs use that immutable dispatch commit.
+Publication is an external mutation: an agent
 must have explicit release authorization for that specific version. A prior
 request to audit or package is not authorization to publish.
 

@@ -161,10 +161,10 @@ has job-scoped `security-events: write`; all other jobs keep read-only
 repository permissions. Because zizmor's SARIF format exits successfully when
 findings exist, a separate Perl step rejects any nonempty SARIF result array
 after upload, preserving the existing zero-finding gate while keeping alerts
-visible in Code Scanning. `release.yml` audits the checked-out signed tag
-commit while the dispatch ref remains a branch, so it keeps plain zizmor output
-(which removes any pre-existing SARIF upload step) to fail on findings without
-uploading SARIF for a mismatched ref/SHA. The action pin and explicit CLI
+visible in Code Scanning. `release.yml` verifies the signed tag against the
+dispatch commit and checks out that commit in all jobs. Its read-only audit
+uses plain zizmor output to fail directly on findings without an additional
+SARIF upload. The action pin and explicit CLI
 version stay synchronized between both workflows.
 
 The non-CodeQL languages have native checks rather than a false equivalent

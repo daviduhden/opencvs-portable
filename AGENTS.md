@@ -120,8 +120,12 @@ minimal permissions, full-SHA action pins with version comments,
 default setup is configured remotely for `actions` and `c-cpp`; do not add a
 `codeql.yml` advanced workflow while default setup remains active. `ci.yml`
 uploads zizmor SARIF under category `zizmor` and rejects findings in a separate
-gate; `release.yml` keeps plain zizmor output because its audit checks out a tag
-commit under a branch dispatch context. Keep the zizmor action pin and CLI
+gate. Keep plain zizmor output in `release.yml` to fail on findings with
+read-only audit permissions. For prerelease qualification, verify the
+annotated tag against `GITHUB_SHA` before running any build job. Use the
+dispatch commit for every checkout, including the publication job. The tag
+object and its target must still be rechecked at handoff.
+Keep the zizmor action pin and CLI
 version synchronized between `ci.yml` and `release.yml`, using the zizmor
 release shipped by the action tag. Verify each action commit SHA against its
 release tag. Since zizmor-action 0.10.0 the action fetches a hash-verified

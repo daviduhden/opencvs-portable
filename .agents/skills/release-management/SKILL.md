@@ -30,9 +30,14 @@ SHA-256-pinned wheel with `curl` and `unzip` rather than Python and pip; the
 runner must provide both tools. `ci.yml` uploads SARIF under category
 `zizmor` with job-scoped `security-events: write` and a separate zero-finding
 gate; do not remove that fail step because zizmor's SARIF format exits
-successfully when findings are present. `release.yml` audits a checked-out tag
-commit under a branch dispatch context, so keep plain zizmor output there (no
-SARIF upload for a mismatched ref/SHA); it fails on findings directly.
+successfully when findings are present. Keep plain zizmor output in
+`release.yml` so findings fail the read-only audit directly.
+
+Dispatch from the reviewed signed tag or the default branch pointing at its
+exact commit. The metadata job passes `GITHUB_SHA` as the expected target
+to `scripts/release-check.pl`. If they differ, stop and check the selected
+ref. All jobs check out the immutable dispatch commit. Preserve the tag
+object and target rechecks in both preparation and publication.
 
 Do not publish security advisories, request CVE identifiers, or alter artifact
 attestation, signing, or publication credentials without explicit owner
